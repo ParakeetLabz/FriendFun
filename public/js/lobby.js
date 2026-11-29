@@ -1,7 +1,7 @@
 // Fortnite-style lobby: your avatar on a 3D podium, friends beside you,
 // mode select + a giant PLAY button. Funtopia's own art and characters.
 import * as THREE from 'three';
-import { buildCharacter, animateCharacter, makeNameTag } from './avatar3d.js?v=2bf09633';
+import { buildCharacter, animateCharacter, makeNameTag } from './avatar3d.js?v=5b2f3286';
 import { icons } from './icons.js?v=1aa0a4d3';
 import { LOGO, displayNameOf, PLAY_LOGO, FAMILY_LOGO } from './ui.js?v=a89886d1';
 
@@ -73,41 +73,43 @@ export async function lobbyPage(D) {
     </header>
     ${party.active ? `<a class="lb-party-banner" href="#/play/g_party100"><span>🎉</span><b>100 Players Party is LIVE!</b> Free Neon Party Hat + disco plaza ›</a>` : ''}
     <nav class="lb-rail" aria-label="Lobby menu">
-      <a class="lb-item lb-play-item active" href="#/discover"><span class="ic">${PLAY_LOGO}</span>PLAY</a>
-      <div class="lb-rail-group" data-group="create">
-        <button class="lb-item lb-rail-group-btn" type="button" aria-expanded="false"><span class="ic">${icons.create}</span>Create<span class="ic lb-chev">${icons.chevron}</span></button>
-        <div class="lb-rail-sub">
-          <a class="lb-item" href="#/create"><span class="ic">${icons.create}</span>CREATE</a>
-          <a class="lb-item" href="#/2ui"><span class="ic">${icons.grid}</span>2UI</a>
+      <a class="lb-item lb-play-hero active" href="#/discover"><span class="ic">${PLAY_LOGO}</span>PLAY</a>
+      <div class="lb-rail-grid">
+        <div class="lb-rail-card" data-group="create">
+          <button class="lb-item lb-rail-card-btn" type="button" aria-expanded="false" aria-haspopup="true"><span class="ic">${icons.create}</span><span class="lb-rail-card-label">Create</span><span class="ic lb-chev">${icons.chevron}</span></button>
+          <div class="lb-rail-pop">
+            <a class="lb-item" href="#/create"><span class="ic">${icons.create}</span>CREATE</a>
+            <a class="lb-item" href="#/2ui"><span class="ic">${icons.grid}</span>2UI</a>
+          </div>
         </div>
-      </div>
-      <div class="lb-rail-group" data-group="stuff">
-        <button class="lb-item lb-rail-group-btn" type="button" aria-expanded="false"><span class="ic">${icons.avatar}</span>Your Stuff<span class="ic lb-chev">${icons.chevron}</span></button>
-        <div class="lb-rail-sub">
-          <a class="lb-item" href="#/avatar"><span class="ic">${icons.avatar}</span>LOCKER</a>
-          <a class="lb-item" href="#/catalog"><span class="ic">${icons.shop}</span>ITEM SHOP</a>
-          <a class="lb-item" href="#/pets"><span class="ic">${icons.heart}</span>PETS</a>
-          <a class="lb-item" href="#/tokens"><span class="ic">${icons.zap}</span>TOKENS</a>
+        <div class="lb-rail-card" data-group="stuff">
+          <button class="lb-item lb-rail-card-btn" type="button" aria-expanded="false" aria-haspopup="true"><span class="ic">${icons.avatar}</span><span class="lb-rail-card-label">My Stuff</span><span class="ic lb-chev">${icons.chevron}</span></button>
+          <div class="lb-rail-pop">
+            <a class="lb-item" href="#/avatar"><span class="ic">${icons.avatar}</span>LOCKER</a>
+            <a class="lb-item" href="#/catalog"><span class="ic">${icons.shop}</span>ITEM SHOP</a>
+            <a class="lb-item" href="#/pets"><span class="ic">${icons.heart}</span>PETS</a>
+            <a class="lb-item" href="#/tokens"><span class="ic">${icons.zap}</span>TOKENS</a>
+          </div>
         </div>
-      </div>
-      <div class="lb-rail-group" data-group="social">
-        <button class="lb-item lb-rail-group-btn" type="button" aria-expanded="false"><span class="ic">${icons.people}</span>Friends<span class="ic lb-chev">${icons.chevron}</span></button>
-        <div class="lb-rail-sub">
-          <a class="lb-item" href="#/friends"><span class="ic">${icons.people}</span>FRIENDS${me.requests?.length ? ` <i class="lb-dot">${me.requests.length}</i>` : ''}</a>
-          <a class="lb-item" href="#/messages"><span class="ic">${icons.chat}</span>MESSAGES${unreadDms ? ` <i class="lb-dot">${unreadDms}</i>` : ''}</a>
-          <a class="lb-item" href="#/family"><span class="ic">${FAMILY_LOGO}</span>FAMILY</a>
-          <a class="lb-item" href="#/trades"><span class="ic">${icons.refresh}</span>TRADES</a>
+        <div class="lb-rail-card" data-group="social">
+          <button class="lb-item lb-rail-card-btn" type="button" aria-expanded="false" aria-haspopup="true"><span class="ic">${icons.people}</span><span class="lb-rail-card-label">Friends</span><span class="ic lb-chev">${icons.chevron}</span></button>
+          <div class="lb-rail-pop">
+            <a class="lb-item" href="#/friends"><span class="ic">${icons.people}</span>FRIENDS${me.requests?.length ? ` <i class="lb-dot">${me.requests.length}</i>` : ''}</a>
+            <a class="lb-item" href="#/messages"><span class="ic">${icons.chat}</span>MESSAGES${unreadDms ? ` <i class="lb-dot">${unreadDms}</i>` : ''}</a>
+            <a class="lb-item" href="#/family"><span class="ic">${FAMILY_LOGO}</span>FAMILY</a>
+            <a class="lb-item" href="#/trades"><span class="ic">${icons.refresh}</span>TRADES</a>
+          </div>
         </div>
-      </div>
-      <div class="lb-rail-group" data-group="more">
-        <button class="lb-item lb-rail-group-btn" type="button" aria-expanded="false"><span class="ic">${icons.more}</span>More<span class="ic lb-chev">${icons.chevron}</span></button>
-        <div class="lb-rail-sub">
-          <a class="lb-item" href="#/suggest"><span class="ic">${icons.bulb}</span>SUGGESTIONS</a>
-          <a class="lb-item" href="#/forums"><span class="ic">${icons.chat}</span>FORUMS</a>
-          <a class="lb-item" href="#/donate"><span class="ic">${icons.gift}</span>DONATE</a>
-          <a class="lb-item" href="#/users/${encodeURIComponent(me.name)}"><span class="ic">${icons.award}</span>PROFILE</a>
-          ${me.owner ? `<a class="lb-item lb-cav" href="#/owner" title="Owner Panel">${CAV_LOGO}</a>` : ''}
-          ${me.admin && !me.owner ? `<a class="lb-item" href="#/admin"><span class="ic">${icons.shield}</span>ADMIN</a>` : ''}
+        <div class="lb-rail-card" data-group="more">
+          <button class="lb-item lb-rail-card-btn" type="button" aria-expanded="false" aria-haspopup="true"><span class="ic">${icons.more}</span><span class="lb-rail-card-label">More</span><span class="ic lb-chev">${icons.chevron}</span></button>
+          <div class="lb-rail-pop">
+            <a class="lb-item" href="#/suggest"><span class="ic">${icons.bulb}</span>SUGGESTIONS</a>
+            <a class="lb-item" href="#/forums"><span class="ic">${icons.chat}</span>FORUMS</a>
+            <a class="lb-item" href="#/donate"><span class="ic">${icons.gift}</span>DONATE</a>
+            <a class="lb-item" href="#/users/${encodeURIComponent(me.name)}"><span class="ic">${icons.award}</span>PROFILE</a>
+            ${me.owner ? `<a class="lb-item lb-cav" href="#/owner" title="Owner Panel">${CAV_LOGO}</a>` : ''}
+            ${me.admin && !me.owner ? `<a class="lb-item" href="#/admin"><span class="ic">${icons.shield}</span>ADMIN</a>` : ''}
+          </div>
         </div>
       </div>
     </nav>
@@ -205,18 +207,51 @@ export async function lobbyPage(D) {
   overlay.querySelector('.lb-ov-close').onclick = closeOverlay;
   playBtn.onclick = () => { if (feat) openOverlay('#/play/' + feat.id); };
 
-  // Accordion rail groups (u137): one open at a time; tap the open group again to collapse.
-  app.querySelectorAll('.lb-rail-group-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const group = btn.closest('.lb-rail-group');
-      const wasOpen = group.classList.contains('open');
-      app.querySelectorAll('.lb-rail-group.open').forEach(g => {
-        g.classList.remove('open');
-        g.querySelector('.lb-rail-group-btn').setAttribute('aria-expanded', 'false');
-      });
-      if (!wasOpen) { group.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); }
+  // Rail cards (u164): tapping a card opens its links in a small pop-over
+  // panel; only one panel open at a time. Tapping the open card again,
+  // tapping elsewhere, pressing Escape, resizing or scrolling closes it.
+  // On phones the panel is fixed just above the rail (the rail scrolls, so
+  // an absolute panel would be clipped); desktop/tablet use the CSS pop.
+  const railCards = [...app.querySelectorAll('.lb-rail-card')];
+  const closeRailPops = () => {
+    railCards.forEach(card => {
+      card.classList.remove('open');
+      card.querySelector('.lb-rail-card-btn').setAttribute('aria-expanded', 'false');
+      const pop = card.querySelector('.lb-rail-pop');
+      pop.style.position = ''; pop.style.left = ''; pop.style.top = ''; pop.style.bottom = '';
     });
+  };
+  const positionRailPop = card => {
+    if (!matchMedia('(max-width: 700px)').matches) return;
+    const pop = card.querySelector('.lb-rail-pop');
+    const r = card.getBoundingClientRect();
+    pop.style.position = 'fixed';
+    pop.style.bottom = `${Math.max(8, innerHeight - r.top + 8)}px`;
+    pop.style.left = `${Math.max(8, Math.min(r.left, innerWidth - pop.offsetWidth - 8))}px`;
+    pop.style.top = 'auto';
+  };
+  const onRailDocClick = e => { if (!e.target.closest('.lb-rail-card')) closeRailPops(); };
+  const onRailKey = e => { if (e.key === 'Escape') closeRailPops(); };
+  railCards.forEach(card => {
+    const btn = card.querySelector('.lb-rail-card-btn');
+    const pop = card.querySelector('.lb-rail-pop');
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const wasOpen = card.classList.contains('open');
+      closeRailPops();
+      if (!wasOpen) {
+        card.classList.add('open');
+        btn.setAttribute('aria-expanded', 'true');
+        positionRailPop(card);
+      }
+    });
+    // picking a link closes the panel (the overlay opens on top of it)
+    pop.addEventListener('click', e => { if (e.target.closest('a')) closeRailPops(); });
   });
+  document.addEventListener('click', onRailDocClick);
+  addEventListener('keydown', onRailKey);
+  addEventListener('resize', closeRailPops);
+  addEventListener('scroll', closeRailPops, true);
 
   // ---------- 3D stage ----------
   const holder = app.querySelector('.lb-3d');
@@ -226,7 +261,7 @@ export async function lobbyPage(D) {
   const scene = new THREE.Scene();
   // stage theme: each app theme (Club) restyles the whole 3D stage
   const STAGE_THEMES = {
-    default: { fog: 0x0a0a14, rimR: 0xe8112d, rimV: 0x7c4dff, a: 0x7c4dff, b: 0x22d3ee, c: 0xb388ff },
+    default: { fog: 0x8fb8e8, rimR: 0xe8112d, rimV: 0x7c4dff, a: 0x7c4dff, b: 0x22d3ee, c: 0xb388ff },
     roblox: { fog: 0xf2f2f2, rimR: 0x0057a8, rimV: 0xe2231a, a: 0xe2231a, b: 0x0057a8, c: 0xff6b00 },
     rock: { fog: 0x0a0a0a, rimR: 0xff6b00, rimV: 0xc8102e, a: 0xc8102e, b: 0xff6b00, c: 0xff2e2e },
     ocean: { fog: 0x062a3a, rimR: 0x2dd4bf, rimV: 0x0284c7, a: 0x0284c7, b: 0x22d3ee, c: 0x2dd4bf },
@@ -248,16 +283,16 @@ export async function lobbyPage(D) {
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
   camera.position.set(0, 4.1, 13.8);
   camera.lookAt(0, 2.1, 0);
-  scene.add(new THREE.HemisphereLight(0x9db4ff, 0x2a0f14, 1.05));
-  const key = new THREE.DirectionalLight(0xfff1d6, 1.9); key.position.set(4, 9, 7); scene.add(key);
-  // soft cool fill from the back-left so the character is never half in shadow
-  const fill = new THREE.DirectionalLight(0xbfd4ff, 0.55); fill.position.set(-6, 5, -6); scene.add(fill);
+  scene.add(new THREE.HemisphereLight(0xbfd9ff, 0x5a4a6a, 1.25));
+  const key = new THREE.DirectionalLight(0xfff1d6, 2.1); key.position.set(4, 9, 7); scene.add(key);
+  // soft violet fill from the back-left so the character is never half in shadow
+  const fill = new THREE.DirectionalLight(0xc9b8ff, 0.7); fill.position.set(-6, 5, -6); scene.add(fill);
   const rimR = new THREE.PointLight(STAGE.rimR, 60, 30); rimR.position.set(-7, 3.5, -4); scene.add(rimR);
   const rimV = new THREE.PointLight(STAGE.rimV, 55, 30); rimV.position.set(7, 2.5, -5); scene.add(rimV);
-  // warm wash from above the stage + a low front glow so the podium reads clearly
+  // warm wash from above the stage + a low front glow so the platform reads clearly
   const accentLight = new THREE.PointLight(STAGE.a, 42, 20); accentLight.position.set(0, 6.5, 1); scene.add(accentLight);
   const glowLight = new THREE.PointLight(STAGE.c, 18, 14); glowLight.position.set(0, 1.4, 4.5); scene.add(glowLight);
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(26, 48), new THREE.MeshStandardMaterial({ color: 0x101017, roughness: 0.35, metalness: 0.35 }));
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(26, 48), new THREE.MeshStandardMaterial({ color: 0x2b3040, roughness: 0.5, metalness: 0.2 }));
   floor.rotation.x = -Math.PI / 2; floor.position.y = -0.5; scene.add(floor);
   // soft pool of accent light on the floor under the stage
   const floorGlow = new THREE.Mesh(new THREE.CircleGeometry(5.2, 48), regAccent(new THREE.MeshBasicMaterial({ color: STAGE.a, transparent: true, opacity: 0.09, blending: THREE.AdditiveBlending, depthWrite: false }), 'a'));
@@ -271,76 +306,50 @@ export async function lobbyPage(D) {
     m.rotation.x = Math.PI / 2; m.position.y = -0.48; scene.add(m); pulseMats.push({ mat, base: 1.2 }); return m;
   };
   floorRing(8, 'a', 0.8);
-  floorRing(12, 'b', 0.4);
-  floorRing(16, 'c', 0.25);
   // top spotlight washing the stage
   const spot = new THREE.SpotLight(0xfff1d6, 60, 30, 0.55, 0.6, 1);
   spot.position.set(0, 12, 4); spot.target.position.set(0, 0, 0); scene.add(spot); scene.add(spot.target);
   const stage = new THREE.Group(); scene.add(stage);
-  // center stage: two tiers, top tier surface at y=0 so the character stands on it
-  const tierMat = new THREE.MeshStandardMaterial({ color: 0x1c1e28, roughness: 0.4, metalness: 0.5 });
-  const tier1 = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.7, 0.5, 48), tierMat);
-  tier1.position.y = -0.75; stage.add(tier1);
-  const tier2 = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.7, 0.5, 48), tierMat);
-  tier2.position.y = -0.25; stage.add(tier2);
-  const glowRing = (r, y, role) => {
-    const c = STAGE[role];
-    const mat = regAccent(new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.8 }), role);
-    const m = new THREE.Mesh(new THREE.TorusGeometry(r, 0.07, 10, 64), mat);
-    m.rotation.x = Math.PI / 2; m.position.y = y; stage.add(m); pulseMats.push({ mat, base: 1.8 }); return m;
-  };
-  glowRing(3.4, -0.48, 'a');
-  glowRing(2.5, 0.02, 'c');
-  // trim on the tier bases so the two levels read as separate steps
-  glowRing(3.7, -0.98, 'b');
-  glowRing(2.7, -0.48, 'b');
-  const podium = (x, z, r, role) => {
-    const g = new THREE.Group();
-    const disc = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.15, 0.5, 40), new THREE.MeshStandardMaterial({ color: 0x1c1e28, roughness: 0.4, metalness: 0.5 }));
-    disc.position.y = -0.25; g.add(disc);
-    const c = STAGE[role];
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(r * 0.98, 0.055, 10, 48), regAccent(new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.6 }), role));
-    ring.rotation.x = Math.PI / 2; ring.position.y = 0.02; g.add(ring);
-    g.position.set(x, 0, z); stage.add(g); return g;
-  };
-  podium(-5.7, -0.9, 1.7, 'a'); podium(5.7, -0.9, 1.7, 'a');
-  // floating halos + crystals (decor, rotates with the stage)
+  // center stage: one wide round platform, top surface at y=0 so the
+  // character stands on it
+  const platformMat = new THREE.MeshStandardMaterial({ color: 0x1c1e28, roughness: 0.4, metalness: 0.5 });
+  const platform = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.9, 0.5, 48), platformMat);
+  platform.position.y = -0.25; stage.add(platform);
+  // glowing violet ring around the platform edge
+  const edgeRing = new THREE.Mesh(new THREE.TorusGeometry(3.6, 0.07, 10, 64), regAccent(new THREE.MeshStandardMaterial({ color: STAGE.a, emissive: STAGE.a, emissiveIntensity: 1.8 }), 'a'));
+  edgeRing.rotation.x = Math.PI / 2; edgeRing.position.y = 0.02; stage.add(edgeRing); pulseMats.push({ mat: edgeRing.material, base: 1.8 });
+  // floating crystals + soft clouds (decor, rotates with the stage)
   const floaters = [];
-  const halo = (x, y, z, r, role) => {
-    const c = STAGE[role];
-    const m = new THREE.Mesh(new THREE.TorusGeometry(r, 0.05, 8, 48), regAccent(new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.4, transparent: true, opacity: 0.9 }), role));
-    m.position.set(x, y, z); stage.add(m); floaters.push({ m, baseY: y, speed: 0.35 + Math.random() * 0.25, phase: Math.random() * 6.28, spin: 0.2 }); return m;
-  };
-  halo(-4.2, 3.2, -2.5, 0.9, 'a');
-  halo(4.2, 3.8, -2.5, 0.9, 'b');
-  halo(0, 5.2, -4, 1.2, 'c');
   const crystal = (x, y, z, s, role) => {
     const c = STAGE[role];
     const m = new THREE.Mesh(new THREE.OctahedronGeometry(s), regAccent(new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.9, roughness: 0.2, metalness: 0.6 }), role));
     m.position.set(x, y, z); stage.add(m); floaters.push({ m, baseY: y, speed: 0.4 + Math.random() * 0.3, phase: Math.random() * 6.28, spin: 0.35 }); return m;
   };
-  crystal(-3.4, 2.2, 1.8, 0.35, 'a');
-  crystal(3.4, 2.6, 1.8, 0.35, 'b');
-  crystal(-6.5, 3.0, -3.5, 0.28, 'c');
-  crystal(6.5, 2.4, -3.5, 0.28, 'a');
-  // backdrop pillars framing the stage (static — they don't spin with it)
-  const pillar = (x, z, role) => {
-    const c = STAGE[role];
+  crystal(-3.6, 2.4, 1.6, 0.35, 'a');
+  crystal(3.6, 2.8, 1.6, 0.35, 'b');
+  crystal(0, 4.6, -3.2, 0.3, 'c');
+  // two soft clouds low at the platform edge — clusters of squashed white spheres
+  const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, transparent: true, opacity: 0.92 });
+  const cloud = (x, y, z, s) => {
     const g = new THREE.Group();
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 7.5, 12), regAccent(new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.1, roughness: 0.3, metalness: 0.4 }), role));
-    pole.position.y = 3.25; g.add(pole);
-    const tip = new THREE.Mesh(new THREE.OctahedronGeometry(0.32), regAccent(new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.6, roughness: 0.2, metalness: 0.5 }), role));
-    tip.position.y = 7.3; g.add(tip);
-    g.position.set(x, -0.5, z); scene.add(g); return g;
+    const puff = (dx, dy, dz, r) => {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), cloudMat);
+      m.position.set(dx, dy, dz); m.scale.y = 0.62; g.add(m);
+    };
+    puff(0, 0, 0, 0.9 * s); puff(0.85 * s, -0.08 * s, 0.15 * s, 0.62 * s); puff(-0.8 * s, -0.05 * s, -0.1 * s, 0.58 * s);
+    g.position.set(x, y, z); stage.add(g);
+    floaters.push({ m: g, baseY: y, speed: 0.25, phase: Math.random() * 6.28, spin: 0 });
+    return g;
   };
-  pillar(-8.5, -6.5, 'a'); pillar(8.5, -6.5, 'b');
+  cloud(-5.4, 1.0, -1.6, 1);
+  cloud(5.6, 1.2, -1.0, 1.15);
   // one big slow halo ring tilted over the center stage
   const bigHalo = new THREE.Mesh(new THREE.TorusGeometry(4.6, 0.045, 8, 80), regAccent(new THREE.MeshStandardMaterial({ color: STAGE.c, emissive: STAGE.c, emissiveIntensity: 1.3, transparent: true, opacity: 0.85 }), 'c'));
   bigHalo.position.set(0, 3.1, 0); bigHalo.rotation.x = Math.PI / 2.4; stage.add(bigHalo);
   pulseMats.push({ mat: bigHalo.material, base: 1.3 });
-  // floating dust / stars
+  // floating dust / stars — dimmer now: fewer points, lower opacity
   const pGeo = new THREE.BufferGeometry();
-  const pCount = 220;
+  const pCount = 110;
   const pPos = new Float32Array(pCount * 3);
   for (let i = 0; i < pCount; i++) {
     pPos[i * 3] = (Math.random() - 0.5) * 30;
@@ -348,22 +357,9 @@ export async function lobbyPage(D) {
     pPos[i * 3 + 2] = (Math.random() - 0.5) * 30;
   }
   pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
-  const stars = new THREE.Points(pGeo, regAccent(new THREE.PointsMaterial({ color: STAGE.c, size: 0.09, transparent: true, opacity: 0.8 }), 'c'));
+  const stars = new THREE.Points(pGeo, regAccent(new THREE.PointsMaterial({ color: STAGE.c, size: 0.08, transparent: true, opacity: 0.45 }), 'c'));
   scene.add(stars);
-  // golden sparkles drifting in a band around the stage
-  const sGeo = new THREE.BufferGeometry();
-  const sCount = 120;
-  const sPos = new Float32Array(sCount * 3);
-  for (let i = 0; i < sCount; i++) {
-    const a = Math.random() * Math.PI * 2, r = 3.5 + Math.random() * 5.5;
-    sPos[i * 3] = Math.cos(a) * r;
-    sPos[i * 3 + 1] = 0.5 + Math.random() * 5.5;
-    sPos[i * 3 + 2] = Math.sin(a) * r;
-  }
-  sGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
-  const sparkles = new THREE.Points(sGeo, regAccent(new THREE.PointsMaterial({ color: STAGE.b, size: 0.13, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }), 'b'));
-  scene.add(sparkles);
-  // light beams from above
+  // light beam from above
   const beams = [];
   const beam = (x, z, role) => {
     const c = STAGE[role];
@@ -371,8 +367,6 @@ export async function lobbyPage(D) {
     m.position.set(x, 4.5, z); scene.add(m); beams.push(m); return m;
   };
   beam(0, 0, 'a');
-  beam(-5.7, -0.9, 'b');
-  beam(5.7, -0.9, 'b');
   // live stage recolor — called when a theme is picked (themes page / applyTheme)
   window.__setLobbyStage = () => {
     STAGE = currentStageTheme();
@@ -396,7 +390,7 @@ export async function lobbyPage(D) {
     } catch { return null; }
   };
   addChar(me.avatar, me.name, 0, 0, 1);
-  online.slice(0, 2).forEach((f, i) => addChar(f.avatar, f.name, i === 0 ? -5.7 : 5.7, -0.9, 0.94));
+  online.slice(0, 2).forEach((f, i) => addChar(f.avatar, f.name, i === 0 ? -2.3 : 2.3, -0.4, 0.94));
   let spin = 0, targetSpin = 0, dragging = false, lastX = 0;
   const el = renderer.domElement;
   el.style.touchAction = 'none';
@@ -423,13 +417,11 @@ export async function lobbyPage(D) {
     floaters.forEach(f => { f.m.position.y = f.baseY + Math.sin(t * f.speed + f.phase) * 0.22; f.m.rotation.y += dt * f.spin; f.m.rotation.x += dt * f.spin * 0.5; });
     if (!rm) {
       pulseMats.forEach(p => { p.mat.emissiveIntensity = p.base + Math.sin(t * 1.4) * 0.25; });
-      stars.material.opacity = 0.55 + Math.sin(t * 0.9) * 0.25;
-      sparkles.material.opacity = 0.65 + Math.sin(t * 1.1 + 1.5) * 0.25;
+      stars.material.opacity = 0.3 + Math.sin(t * 0.9) * 0.15;
     }
     bigHalo.rotation.z += dt * 0.15;
     beams.forEach((b, i) => { b.rotation.z = Math.sin(t * 0.35 + i * 1.3) * 0.06; });
     stars.rotation.y = t * 0.02;
-    sparkles.rotation.y = -t * 0.03;
     if (myEmote !== 'idle' && t >= emoteEnd) { myEmote = 'idle'; app.querySelectorAll('.lb-emotes button').forEach(x => x.classList.remove('on')); }
     chars.forEach((c, i) => { animateCharacter(c, i === 0 ? myEmote : 'idle', t + i * 1.7, dt); const p = c.userData.pet; if (p) p.position.y = Math.abs(Math.sin(t * 2.5 + i * 1.7)) * 0.18; });
     renderer.render(scene, camera);
@@ -438,6 +430,10 @@ export async function lobbyPage(D) {
   D.setCleanup(() => {
     cancelAnimationFrame(raf);
     removeEventListener('resize', resize);
+    document.removeEventListener('click', onRailDocClick);
+    removeEventListener('keydown', onRailKey);
+    removeEventListener('resize', closeRailPops);
+    removeEventListener('scroll', closeRailPops, true);
     if (window.__setLobbyStage) delete window.__setLobbyStage;
     renderer.dispose();
     holder.innerHTML = '';
