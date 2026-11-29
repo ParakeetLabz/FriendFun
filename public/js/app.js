@@ -152,9 +152,13 @@ function switchToToken(tok) { token = tok; localStorage.setItem('ff_token', tok)
 // account menu stay clickable. The X on the side (same look as the overlay
 // ✕) switches back, and so do the Switch back button and the ESC / E keys
 // (never while typing).
-// Guest play (u163, auto-guest removed in u165): nobody becomes a guest
-// automatically — the sign-up page has a Play as Guest button for anyone
-// who wants to play without an account. Guests can't buy, publish, friend or DM.
+// Guest play (u163, split in u166): the MAIN site never auto-guests —
+// visitors get the sign-up page with a Play as Guest button at the top.
+// Portal embeds (Poki / CrazyGames / itch.io: the server sets ff_embed on
+// /games/embed, /poki/embed, /crazygames/embed) start as a guest
+// automatically, straight into the lobby — those portals asked for
+// guest-only play. Guests can't buy, publish, friend or DM.
+function isEmbed() { try { return sessionStorage.getItem('ff_embed') === '1'; } catch { return false; } }
 async function startGuest() {
   const r = await api('POST', '/api/guest');
   token = r.token; try { localStorage.setItem('ff_token', token); } catch {}
@@ -2049,6 +2053,7 @@ async function route() {
   if (cleanup) { const c = cleanup; cleanup = null; c(); }
   const [path, query] = location.hash.slice(1).split('?');
   const seg = (path || '/home').split('/').filter(Boolean);
+  if (!token && isEmbed() && seg[0] !== 'login') { try { await startGuest(); } catch {} if (my !== routing) return; }
   if (!token && seg[0] !== 'horror' && seg[0] !== 'safety-qa') { if (seg[0] !== 'login') history.replaceState(null, '', '#/login'); renderActingBanner(); showIntro(); return loginPage(); }
   try {
     if (!me) { me = await api('GET', '/api/me'); if (!me.guest) dailyToast(me); await loadUgc(); }
