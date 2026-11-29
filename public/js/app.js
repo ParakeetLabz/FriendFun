@@ -152,10 +152,9 @@ function switchToToken(tok) { token = tok; localStorage.setItem('ff_token', tok)
 // account menu stay clickable. The X on the side (same look as the overlay
 // ✕) switches back, and so do the Switch back button and the ESC / E keys
 // (never while typing).
-// Guest play (u163): anyone can play without an account. Store/portal
-// embeds (server sets ff_embed) start as a guest automatically; the main
-// site shows a Play as Guest button. Guests can't buy, publish, friend or DM.
-function isEmbed() { try { return sessionStorage.getItem('ff_embed') === '1'; } catch { return false; } }
+// Guest play (u163, auto-guest removed in u165): nobody becomes a guest
+// automatically — the sign-up page has a Play as Guest button for anyone
+// who wants to play without an account. Guests can't buy, publish, friend or DM.
 async function startGuest() {
   const r = await api('POST', '/api/guest');
   token = r.token; try { localStorage.setItem('ff_token', token); } catch {}
@@ -831,6 +830,8 @@ function loginPage() {
       </div>
     <div class="auth-card">
       <div class="auth-tabs"><button data-m="signup" class="active">Sign Up</button><button data-m="login">Log In</button></div>
+      <button class="btn-secondary big auth-guest" type="button" style="width:100%;margin-top:12px">Play as Guest</button>
+      <p class="muted small" style="text-align:center;margin:10px 0 0">or make an account below</p>
       <form class="auth-form">
         <label>Username<input name="username" autocomplete="username" placeholder="Don't use your real name" required></label>
         <label>Password<input name="password" type="password" autocomplete="current-password" placeholder="At least 4 characters" required></label>
@@ -848,14 +849,13 @@ function loginPage() {
         </div>
         <div class="auth-err"></div>
         <button class="btn-primary big" type="submit">Sign Up</button>
-        <button class="btn-secondary big auth-guest" type="button" style="width:100%;margin-top:8px">Play as Guest</button>
         <p class="auth-fine">Start with ${ECON.START_TIX} FunTix free!</p>
       </form>
     </div>
   </div>`;
   let mode = 'signup';
   const form = app.querySelector('.auth-form');
-  const guestBtn = form.querySelector('.auth-guest');
+  const guestBtn = app.querySelector('.auth-guest');
   if (guestBtn) guestBtn.onclick = async () => {
     guestBtn.disabled = true;
     try { await startGuest(); location.hash = '#/home'; route(); }
@@ -2049,7 +2049,6 @@ async function route() {
   if (cleanup) { const c = cleanup; cleanup = null; c(); }
   const [path, query] = location.hash.slice(1).split('?');
   const seg = (path || '/home').split('/').filter(Boolean);
-  if (!token && isEmbed() && seg[0] !== 'login') { try { await startGuest(); } catch {} if (my !== routing) return; }
   if (!token && seg[0] !== 'horror' && seg[0] !== 'safety-qa') { if (seg[0] !== 'login') history.replaceState(null, '', '#/login'); renderActingBanner(); showIntro(); return loginPage(); }
   try {
     if (!me) { me = await api('GET', '/api/me'); if (!me.guest) dailyToast(me); await loadUgc(); }
