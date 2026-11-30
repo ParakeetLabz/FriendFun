@@ -352,22 +352,9 @@ async function sameFamily(a, b) {
 
 // http
 const app = express();
-// Main address is now funtopia.zaydshub.com (u163). Same Render service;
-// page loads on friendfun.onrender.com get a 301 there (the browser keeps
-// the #/route). NOT redirected: /api/*, /ws, /health, the store embed pages,
-// static files (js/css/models — embeds load them from this host),
-// robots.txt, sitemap.xml and the Google verification file.
-const MAIN_HOST = 'funtopia.zaydshub.com';
-app.use((req, res, next) => {
-  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
-  if (String(req.hostname || '').toLowerCase() !== 'friendfun.onrender.com') return next();
-  const p = req.path.replace(/\/+/g, '/').replace(/\/$/, '').toLowerCase();
-  if (/^\/(api|ws|three|js|css|img|models)(\/|$)/.test(p) || p === '/health' || p === '/robots.txt' || p === '/sitemap.xml' || /^\/google[0-9a-f]+\.html$/.test(p)) return next();
-  if (['/games/embed', '/poki/embed', '/crazygames/embed', '/crazygames.com/embed'].includes(p)) return next();
-  if (/\.[a-z0-9]{1,5}$/.test(p) && !p.endsWith('.html')) return next();
-  if (!String(req.headers.accept || '').includes('text/html')) return next();
-  res.redirect(301, 'https://' + MAIN_HOST + req.originalUrl);
-});
+// (u167) No redirect any more: friendfun.onrender.com is the school-only
+// site and stays on its own host — it no longer 301s page loads to
+// funtopia.zaydshub.com. Same Render service serves both hosts.
 // CORS for store builds (u163): the self-contained CrazyGames / Poki /
 // itch.io zips load the client from the store's CDN and call this API.
 // Auth is a Bearer token (no cookies), so allowing any origin is safe.
@@ -513,6 +500,15 @@ setInterval(async () => {
   } catch (e) { console.warn('guest cleanup skipped:', e.message); }
 }, 3600000).unref?.();
 
+// School site (u167): friendfun.onrender.com is the school-only site —
+// sign-up there needs no email (a lot of kids there don't have one).
+// funtopia.zaydshub.com keeps the existing email rules. The Safety
+// Contract and the Funtopia Check face gate stay required on both sites.
+const SCHOOL_HOST = 'friendfun.onrender.com';
+function isSchoolSite(req) {
+  return String(req.hostname || '').toLowerCase() === SCHOOL_HOST;
+}
+
 app.post('/api/signup', async (req, res) => {
   const { username, password, email, parentEmail, contractAgreed, faceCheck } = req.body || {};
   if (!/^[A-Za-z0-9_]{3,20}$/.test(username || '')) return res.status(400).json({ error: 'Username must be 3-20 letters, numbers or _' });
@@ -528,16 +524,22 @@ app.post('/api/signup', async (req, res) => {
   // email) but MUST give a parent's email instead — that is the contact
   // address for safety reports. A parent email is contact info, not
   // verification: kids play immediately, no parent approval gate. The
-  // Safety Contract must be agreed to.
+  // Safety Contract must be agreed to. School site (u167): on
+  // friendfun.onrender.com the email rule is skipped entirely — no email
+  // is needed to sign up there. funtopia.zaydshub.com keeps the rule.
   const fc = validFaceCheck(faceCheck);
   if (!fc) return res.status(400).json({ error: 'Do the face check first — FunTopia needs to know if you are a kid or an adult before you can sign up' });
   const group = fc.ageGroup;
   const parentEmailNorm = String(parentEmail || '').trim().toLowerCase();
   const emailNorm = String(email || '').trim().toLowerCase();
-  if (group === 'adult') {
-    if (!validEmail(emailNorm)) return res.status(400).json({ error: 'Enter a real email address' });
-  } else {
-    if (!validEmail(parentEmailNorm)) return res.status(400).json({ error: 'Enter a parent\'s real email address' });
+  // (u167) School site only: no email is required at sign-up — skip the
+  // email errors entirely there. Main site keeps the rule below.
+  if (!isSchoolSite(req)) {
+    if (group === 'adult') {
+      if (!validEmail(emailNorm)) return res.status(400).json({ error: 'Enter a real email address' });
+    } else {
+      if (!validEmail(parentEmailNorm)) return res.status(400).json({ error: 'Enter a parent\'s real email address' });
+    }
   }
   if (contractAgreed !== true) return res.status(400).json({ error: 'You have to read and agree to the Safety Contract to play' });
   const { data: existing } = await supabase.from('users').select('name').eq('name', key(username)).maybeSingle();
@@ -557,9 +559,11 @@ app.post('/api/signup', async (req, res) => {
   // as a child, the safe default, until the owner runs the face-check SQL.
   if (await safetyCols()) {
     Object.assign(userData, { adult_verified: false, contract_agreed: true });
-    if (group === 'adult') userData.email = emailNorm;
+    // (u167) Only store an email that is actually a real one — on the
+    // school site the field may be blank, and '' must never be stored.
+    if (group === 'adult') { if (validEmail(emailNorm)) userData.email = emailNorm; }
     else if (validEmail(emailNorm)) userData.email = emailNorm; // a kid's own email, only if they gave a real one
-    if (group !== 'adult' && await parentEmailCol()) userData.parent_email = parentEmailNorm;
+    if (group !== 'adult' && validEmail(parentEmailNorm) && await parentEmailCol()) userData.parent_email = parentEmailNorm;
     if (await faceCheckCols()) Object.assign(userData, { face_verified: true, face_age_group: fc.ageGroup, face_verified_at: fc.verifiedAt });
   }
   const { data: user, error: uErr } = await supabase.from('users').insert(userData).select().single();
@@ -570,8 +574,11 @@ app.post('/api/signup', async (req, res) => {
   // Adult signup: link any kids who signed up earlier with this email as
   // their parent email (the pending link). One parent links to MANY kids —
   // linking only ever ADDS a member, never replaces or unlinks anyone.
+  // (u167) No email was given on the school site, so there is nothing to
+  // link by — skip the auto-link instead of matching on ''.
   try {
-    if (group !== 'adult') {
+    if (!validEmail(parentEmailNorm) && !validEmail(emailNorm)) { /* nothing to link by */ }
+    else if (group !== 'adult') {
       const { data: adults } = await supabase.from('users').select('name,birthday,face_age_group').eq('email', parentEmailNorm);
       for (const a of (adults || [])) {
         if (ageGroupOf(a) !== 'adult') continue;

@@ -859,6 +859,8 @@ function loginPage() {
   </div>`;
   let mode = 'signup';
   const form = app.querySelector('.auth-form');
+  // School site (u167): friendfun.onrender.com needs no email at sign-up.
+  const SCHOOL_SITE = location.hostname.toLowerCase() === 'friendfun.onrender.com';
   const guestBtn = app.querySelector('.auth-guest');
   if (guestBtn) guestBtn.onclick = async () => {
     guestBtn.disabled = true;
@@ -881,6 +883,13 @@ function loginPage() {
   let faceResult = null;
   const syncEmailField = () => {
     const isKid = faceResult?.ageGroup === 'kid';
+    // School site (u167): no email needed — the field is optional there.
+    if (SCHOOL_SITE) {
+      if (emailLabel) emailLabel.textContent = 'Email (optional)';
+      form.email.placeholder = "Email (optional — leave blank if you don't have one)";
+      if (emailHint) { emailHint.textContent = 'No email needed on the school site — leave it blank if you don\'t have one.'; emailHint.style.display = ''; }
+      return;
+    }
     if (emailLabel) emailLabel.textContent = isKid ? "A parent's email" : 'Your email';
     form.email.placeholder = isKid ? "A parent's email address" : 'Email';
     if (emailHint) emailHint.style.display = isKid ? '' : 'none';
@@ -942,14 +951,18 @@ function loginPage() {
           try { await doFaceCheck(); } catch (err) { errEl.textContent = err.message || 'Face check needs the camera to verify you. Try again.'; return; }
         }
         const isKid = faceResult.ageGroup === 'kid';
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { errEl.textContent = isKid ? "Enter a parent's real email address" : 'Enter a real email address'; return; }
+        // School site (u167): email is optional — blank is fine. A typed
+        // email still has to be a real one, so a mistyped parent email
+        // doesn't silently vanish.
+        if (!SCHOOL_SITE && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { errEl.textContent = isKid ? "Enter a parent's real email address" : 'Enter a real email address'; return; }
+        if (SCHOOL_SITE && email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { errEl.textContent = "That doesn't look like a real email — fix it or leave it blank"; return; }
         if (!form.contract.checked) { errEl.textContent = 'You have to read and agree to the Safety Contract to play'; return; }
         // Only the word kid/adult + timestamp leaves the device. The
         // estimated age number stays on-device (it only drove the retake
         // decision) and is never sent, stored, or shown. No birthday is
         // sent — the face check is the age gate now.
         Object.assign(body, { contractAgreed: true, faceCheck: { ageGroup: faceResult.ageGroup, verifiedAt: faceResult.verifiedAt } });
-        if (isKid) body.parentEmail = email; else body.email = email;
+        if (email) { if (isKid) body.parentEmail = email; else body.email = email; }
       }
       const r = await api('POST', mode === 'signup' ? '/api/signup' : '/api/login', body);
       token = r.token; localStorage.setItem('ff_token', token);
