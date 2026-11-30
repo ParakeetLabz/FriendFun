@@ -524,7 +524,7 @@ app.post('/api/signup', async (req, res) => {
   // email) but MUST give a parent's email instead — that is the contact
   // address for safety reports. A parent email is contact info, not
   // verification: kids play immediately, no parent approval gate. The
-  // Safety Contract must be agreed to. School site (u167): on
+  // Terms of Use must be agreed to. School site (u167): on
   // friendfun.onrender.com the email rule is skipped entirely — no email
   // is needed to sign up there. funtopia.zaydshub.com keeps the rule.
   const fc = validFaceCheck(faceCheck);
@@ -541,7 +541,7 @@ app.post('/api/signup', async (req, res) => {
       if (!validEmail(parentEmailNorm)) return res.status(400).json({ error: 'Enter a parent\'s real email address' });
     }
   }
-  if (contractAgreed !== true) return res.status(400).json({ error: 'You have to read and agree to the Safety Contract to play' });
+  if (contractAgreed !== true) return res.status(400).json({ error: 'You have to read and agree to the Terms of Use to play' });
   const { data: existing } = await supabase.from('users').select('name').eq('name', key(username)).maybeSingle();
   if (existing) return res.status(400).json({ error: 'That username is taken' });
 
@@ -735,8 +735,8 @@ app.post('/api/me/birthday', auth, async (req, res) => {
   res.json({ birthday: bd, ageGroup: ageGroupOf({ birthday: bd }) });
 });
 
-// Safety (Phase 1): existing players agree to the Safety Contract to keep
-// their account — accounts made before the contract existed never agreed.
+// Safety (Phase 1): existing players agree to the Terms of Use to keep
+// their account — accounts made before the Terms of Use existed never agreed.
 app.post('/api/me/contract', auth, async (req, res) => {
   if (!(await safetyCols())) return res.status(500).json({ error: 'Safety features are not set up yet — the owner needs to run the safety SQL in Supabase' });
   if (req.user.contract_agreed) return res.json({ ok: true, contractAgreed: true });

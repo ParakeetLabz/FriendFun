@@ -65,15 +65,15 @@ export const SAFETY_QA_HTML = `
 </section>
 
 <section class="qa-item">
-<h2>Where can I read the full Safety Contract?</h2>
-<p>Every player agrees to the <a href="#/safety-contract">FunTopia Safety Contract</a> when they create an account. It says the same things as this page, in more detail: the rules, what happens if you break them, and what FunTopia promises to do to keep you safe. If you are looking for a <b>safe Roblox alternative</b> for your family, that contract is the promise in writing.</p>
+<h2>Where can I read the full Terms of Use?</h2>
+<p>Every player agrees to the <a href="#/terms-of-use">FunTopia Terms of Use</a> when they create an account. It says the same things as this page, in more detail: the rules, what happens if you break them, and what FunTopia promises to do to keep you safe. If you are looking for a <b>safe Roblox alternative</b> for your family, those Terms of Use are the promise in writing.</p>
 </section>
 `;
 
 export function safetyQaPage(D) {
   D.mount('forums', `<h1><span class="ic">${icons.shield}</span> Safety Q&amp;A</h1>
     <p class="muted">Simple answers about how FunTopia keeps you safe. FunTopia is a safe Roblox alternative and a safe platform for kids — safety in games is our promise.</p>
-    <p><a class="btn-secondary" href="#/forums">Back to the Forums</a> <a class="btn-secondary" href="#/safety-contract">Read the Safety Contract</a></p>
+    <p><a class="btn-secondary" href="#/forums">Back to the Forums</a> <a class="btn-secondary" href="#/terms-of-use">Read the Terms of Use</a></p>
     <div class="qa-list">${SAFETY_QA_HTML}</div>`);
 }
 

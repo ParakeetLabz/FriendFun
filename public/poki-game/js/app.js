@@ -409,7 +409,7 @@ function settingsPage() {
       ${me.ageGroup === 'adult' && !me.adultVerified ? `<p class="muted small">Adults can confirm "I am 18 or older" to unlock seeing other verified adults' swearing. Kids always see swearing as hashtags.</p>
       <button class="btn-primary set-adult-btn">I am 18 or older</button>` : ''}
       ${me.ageGroup === 'child' ? `<p class="muted small">Swearing is hidden for you — yours and anyone else's. Adults cannot message you unless you are in the same family.</p>` : ''}
-      <a class="set-row set-link" href="#/safety-contract"><span><span class="ic">${icons.shield}</span> FunTopia Safety Contract</span><span class="muted">›</span></a>
+      <a class="set-row set-link" href="#/terms-of-use"><span><span class="ic">${icons.shield}</span> FunTopia Terms of Use</span><span class="muted">›</span></a>
       <a class="set-row set-link" href="#/parent"><span><span class="ic">${icons.shield}</span> Parent View — see what your child does on FunTopia</span><span class="muted">›</span></a>
       <a class="set-row set-link" href="#/safety-qa"><span><span class="ic">${icons.shield}</span> Safety Q&amp;A</span><span class="muted">›</span></a>
     </section>
@@ -727,10 +727,10 @@ function dailyToast(r) {
   }
 }
 
-// ---------- FunTopia Safety Contract (Phase 1) ----------
-// Plain-language draft — the same text as the Safety Contract PDF.
+// ---------- FunTopia Terms of Use (Phase 1) ----------
+// Plain-language draft — the same text as the Terms of Use PDF.
 // No liability shield for the platform, no parent verification at signup.
-const SAFETY_CONTRACT_HTML = `
+const TERMS_OF_USE_HTML = `
 <h3>1. Our promise: a safe place for everyone</h3>
 <p>FunTopia is for everyone who follows these rules. You should be able to play, create, and talk with friends without being scared, tricked, or hurt. If something feels wrong, it is not your fault for speaking up. Telling us is always the right thing to do.</p>
 <h3>2. The rules: what you must never do</h3>
@@ -768,16 +768,23 @@ const SAFETY_CONTRACT_HTML = `
 <p>A parent can have a <b>parent account</b> linked to their child's account. A parent account can <b>view what the child's account is doing</b> on FunTopia — the games they play, who they talk to, and the reports linked to their account. Parents can use what they see to talk with their child and to report anything that worries them.</p>
 <h3>7. How to report someone</h3>
 <p>If someone breaks the rules, scares you, or asks you for personal information or photos: <b>tap Report — it only takes one tap.</b> You can report a player, a message, or a game. Your report goes <b>straight to the FunTopia safety team</b>. You will not get in trouble for making a report in good faith, even if the team finds no rule was broken. If you ever feel in danger right now, tell a parent, a trusted adult, or the police right away. Do not wait for FunTopia.</p>
-<p><b>Agreeing to this contract:</b> when you create a FunTopia account and tap Agree, you are saying: I have read this contract, I understand it, and I will follow it.</p>`;
+<h3>8. Three more promises every player makes</h3>
+<p>These are simple, and they matter just as much as the rules above:</p>
+<ul>
+<li><b>Be kind to each other and don't bully.</b> Treat other players the way you want to be treated. No mean messages, no ganging up on someone, and no leaving someone out on purpose to hurt them.</li>
+<li><b>Don't share personal stuff.</b> Never share your real name, home address, school, phone number, or password — not in chat, not in a game, not anywhere on FunTopia. Not even with a friend.</li>
+<li><b>If you see something that feels wrong, tell a moderator or a grown-up.</b> If a player, a message, or a game scares you or feels wrong, tell a FunTopia moderator or a parent or trusted adult right away. You will not get in trouble for speaking up.</li>
+</ul>
+<p><b>Agreeing to these Terms of Use:</b> when you create a FunTopia account and tap Agree, you are saying: I have read these Terms of Use, I understand them, and I will follow them.</p>`;
 
-function safetyContractPage() {
-  mount('settings', `<h1>FunTopia Safety Contract</h1>
+function termsOfUsePage() {
+  mount('settings', `<h1>FunTopia Terms of Use</h1>
     <p class="muted">The agreement every player agrees to when they create a FunTopia account. <span class="tag">DRAFT</span></p>
-    <div class="contract-body">${SAFETY_CONTRACT_HTML}</div>
+    <div class="contract-body">${TERMS_OF_USE_HTML}</div>
     <p class="muted small">This draft is written in plain language on purpose so every player can understand it. It is not legal advice.</p>`);
 }
 
-// Safety (Phase 1): existing players must agree to the Safety Contract to
+// Safety (Phase 1): existing players must agree to the Terms of Use to
 // keep their account. Full-screen and not dismissible — no X, no close, no
 // backdrop-click close. The only way through is checking the box and tapping
 // agree. New signups agree at signup, so they never see this.
@@ -788,11 +795,11 @@ function showContractGate() {
   const bg = document.createElement('div');
   bg.className = 'modal-bg contract-gate-bg';
   bg.innerHTML = `
-  <div class="modal modal-wide contract-gate" role="dialog" aria-modal="true" aria-label="FunTopia Safety Contract">
-    <h2>FunTopia Safety Contract</h2>
-    <p class="muted">To keep your account open, please read the Safety Contract and agree to follow it. Every player on FunTopia agrees to this — it is how we keep everyone safe.</p>
-    <div class="contract-body contract-gate-body">${SAFETY_CONTRACT_HTML}</div>
-    <label class="auth-contract contract-gate-check"><input type="checkbox" class="contract-gate-box"> I have read the Safety Contract and I agree to follow it.</label>
+  <div class="modal modal-wide contract-gate" role="dialog" aria-modal="true" aria-label="FunTopia Terms of Use">
+    <h2>FunTopia Terms of Use</h2>
+    <p class="muted">To keep your account open, please read the Terms of Use and agree to follow them. Every player on FunTopia agrees to this — it is how we keep everyone safe.</p>
+    <div class="contract-body contract-gate-body">${TERMS_OF_USE_HTML}</div>
+    <label class="auth-contract contract-gate-check"><input type="checkbox" class="contract-gate-box"> I have read the Terms of Use and I agree to follow them.</label>
     <div class="contract-gate-err auth-err"></div>
     <div class="modal-actions"><button class="btn-primary big contract-gate-agree" disabled>I agree — keep my account</button></div>
   </div>`;
@@ -837,9 +844,9 @@ function loginPage() {
         <div class="auth-signup-fields">
           <label><span class="auth-email-label">Your email</span><input name="email" type="email" autocomplete="email" placeholder="Email"></label>
           <p class="muted small auth-email-hint" style="display:none">Some kids don't have an email — use a parent's email instead.</p>
-          <details class="contract-details"><summary>Read the FunTopia Safety Contract</summary><div class="contract-body">${SAFETY_CONTRACT_HTML}</div></details>
+          <details class="contract-details"><summary>Read the FunTopia Terms of Use</summary><div class="contract-body">${TERMS_OF_USE_HTML}</div></details>
           <p class="muted small">New here? Read the <a href="#/safety-qa">Safety Q&amp;A</a> to see how FunTopia keeps you safe.</p>
-          <label class="auth-contract"><input type="checkbox" name="contract"> I have read the Safety Contract and I agree to follow it.</label>
+          <label class="auth-contract"><input type="checkbox" name="contract"> I have read the Terms of Use and I agree to follow them.</label>
           <div class="facecheck-box" style="margin:10px 0;padding:10px;border:1px solid #c9c9e8;border-radius:8px">
             <p class="muted small" style="margin:0 0 8px">Face check: your camera turns on for a split second to check if you are a kid or an adult. The photo never leaves your device and nobody sees it — not even you. Only the result (kid or adult) is kept.</p>
             <button type="button" class="btn-secondary facecheck-start">Start face check</button>
@@ -939,7 +946,7 @@ function loginPage() {
         }
         const isKid = faceResult.ageGroup === 'kid';
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { errEl.textContent = isKid ? "Enter a parent's real email address" : 'Enter a real email address'; return; }
-        if (!form.contract.checked) { errEl.textContent = 'You have to read and agree to the Safety Contract to play'; return; }
+        if (!form.contract.checked) { errEl.textContent = 'You have to read and agree to the Terms of Use to play'; return; }
         // Only the word kid/adult + timestamp leaves the device. The
         // estimated age number stays on-device (it only drove the retake
         // decision) and is never sent, stored, or shown. No birthday is
@@ -2055,7 +2062,7 @@ async function route() {
     if (!me) { me = await api('GET', '/api/me'); if (!me.guest) dailyToast(me); await loadUgc(); }
     renderActingBanner();
     renderGuestBadge(seg[0]);
-    // Safety (Phase 1): existing players must agree to the Safety Contract
+    // Safety (Phase 1): existing players must agree to the Terms of Use
     // before the lobby (or any page) mounts. Agreeing re-runs route().
     if (!me.contractAgreed) { showContractGate(); return; }
     applyTheme();
@@ -2064,7 +2071,7 @@ async function route() {
     const qp = new URLSearchParams(query || '');
     // No shell anymore: page routes render the lobby first, then open the page
     // in the lobby overlay (direct loads included).
-    const LOBBY_PAGE_ROUTES = new Set(['discover', 'games', 'play', 'create', 'users', 'friends', 'messages', 'groups', 'updates', 'avatar', 'catalog', 'ugc', 'suggest', 'studio', 'scripts', 'leaderboard', 'club', 'admin', 'settings', 'owner', 'moderation', 'funtix', 'addons', 'funai', 'skinmaker', 'themes', 'family', 'parent', '2ui', 'trades', 'trade', 'pets', 'tokens', 'safety-contract', 'forums', 'safety-qa', 'donate']);
+    const LOBBY_PAGE_ROUTES = new Set(['discover', 'games', 'play', 'create', 'users', 'friends', 'messages', 'groups', 'updates', 'avatar', 'catalog', 'ugc', 'suggest', 'studio', 'scripts', 'leaderboard', 'club', 'admin', 'settings', 'owner', 'moderation', 'funtix', 'addons', 'funai', 'skinmaker', 'themes', 'family', 'parent', '2ui', 'trades', 'trade', 'pets', 'tokens', 'terms-of-use', 'safety-contract', 'forums', 'safety-qa', 'donate']);
     if (LOBBY_PAGE_ROUTES.has(seg[0]) && !overlayMode) {
       await renderLobby();
       window.__openLobbyOverlay?.(location.hash);
@@ -2122,7 +2129,7 @@ async function route() {
       case 'club': return clubPage();
       case 'admin': if (me && me.owner) { location.hash = '#/owner'; return; } return await adminPage();
       case 'settings': return settingsPage();
-      case 'safety-contract': return safetyContractPage();
+      case 'terms-of-use': case 'safety-contract': return termsOfUsePage();
       case 'owner': return await ownerPage();
       case 'hacker': if (me && me.owner) { try { if (!hackMod) hackMod = await import('./hacker.js?v=bbfe7e93'); hackMod.openHackerPanel({ api, toast, me }); } catch {} } history.replaceState(null, '', '#/home'); if (overlayMode) window.__clearOverlayApp(); return renderLobby(); // phone alt to typing "hack" (unlinked; non-owners land on home)
 

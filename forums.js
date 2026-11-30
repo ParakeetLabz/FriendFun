@@ -11,7 +11,7 @@
 //   other verified adults' swearing. Stored text keeps the original
 //   words so each reader gets the version that is right for them.
 // - Never collect home addresses. Never add a liability shield for the
-//   platform (the approved contract says predators are personally liable).
+//   platform (the approved Terms of Use say predators are personally liable).
 // - Server-side `filter()` from server.js is NOT used here: it slices
 //   text to 200 chars and masks swearing for everyone, which would break
 //   the 2000-char body limit and the per-reader swearing rule.
