@@ -452,8 +452,20 @@ async function auth(req, res, next) {
 // Guest rows older than 3 days are cleaned up hourly.
 const GUEST_SALT = 'GUEST';
 function isGuest(u) { return u?.salt === GUEST_SALT; }
+// Classic Roblox guest look (u169): DEFAULT_AVATAR already is it —
+// yellow head/arms (#f5cd30), blue torso (#0d69ac), green legs (#a4bd47),
+// smile face, no hat/shirt/pants extras. Guests are locked to it.
+function hasGuestLook(av) {
+  if (!av || !av.colors) return false;
+  const c = av.colors;
+  return c.head === '#f5cd30' && c.larm === '#f5cd30' && c.rarm === '#f5cd30'
+    && c.torso === '#0d69ac' && c.lleg === '#a4bd47' && c.rleg === '#a4bd47'
+    && av.hat === 'hat_none' && av.face === 'face_smile' && av.shirt === 'shirt_none'
+    && av.pants === 'pants_none' && av.head === 'head_classic' && av.pet === 'pet_none' && av.gear === 'gear_none';
+}
 const GUEST_OK = [
   /^POST \/api\/(logout|ping|report|notifications\/read|me\/contract)$/,
+  /^POST \/api\/version-poll$/,
   /^POST \/api\/games\/[^/]+\/(visit|2ui-win)$/,
   /^PUT \/api\/me\/avatar$/,
 ];
@@ -653,6 +665,13 @@ app.get('/api/me', auth, async (req, res) => {
     const { data: repaired } = await supabase.from('users').update({ funtix: 0 }).eq('name', u.name).select().single();
     if (repaired) u.funtix = repaired.funtix;
   }
+  // Guests always look like the classic Roblox guest (u169) — repair any
+  // guest row whose avatar was changed before avatar edits were locked
+  // for guests.
+  if (isGuest(u) && !hasGuestLook(u.avatar)) {
+    await supabase.from('users').update({ avatar: structuredClone(DEFAULT_AVATAR) }).eq('name', u.name);
+    u.avatar = structuredClone(DEFAULT_AVATAR);
+  }
   u.inventory = list(u, 'inventory'); u.requests = list(u, 'requests'); u.friends = list(u, 'friends'); u.favorites = list(u, 'favorites'); u.recent = list(u, 'recent');
   // Dr. Pepper theme deleted: strip the dead item from any inventory that
   // still lists it (owner included) the first time that player logs in.
@@ -745,6 +764,56 @@ app.post('/api/me/contract', auth, async (req, res) => {
   res.json({ ok: true, contractAgreed: true });
 });
 
+// Version poll (u169): after logging in, every player is asked which
+// version should be the website version — OG (the first version) or the
+// version right now. OPINION ONLY: the vote never switches the site and
+// never touches any safety protection. One vote per account, locked in.
+// Votes are stored on the users row when the version_poll column exists
+// (run supabase_version_poll.sql in Supabase); until then they live in
+// this server's memory and are re-seeded from the DB at startup when the
+// column exists — the same graceful pattern as the parent_email and
+// face-check columns. Guests vote too (their guest row holds the vote).
+const VERSION_POLL_CHOICES = ['og', 'current'];
+const versionPollVotes = new Map(); // lowercased username -> 'og' | 'current'
+let versionPollSeedPromise = null;
+function ensureVersionPollSeeded() {
+  if (!versionPollSeedPromise) {
+    versionPollSeedPromise = (async () => {
+      try {
+        const { data, error } = await supabase.from('users').select('name,version_poll').not('version_poll', 'is', null);
+        if (error) return;
+        for (const r of data || []) if (VERSION_POLL_CHOICES.includes(r.version_poll)) versionPollVotes.set(key(r.name), r.version_poll);
+      } catch { /* column missing — votes stay in memory only */ }
+    })();
+  }
+  return versionPollSeedPromise;
+}
+ensureVersionPollSeeded();
+function versionPollTotals() {
+  let og = 0, current = 0;
+  for (const v of versionPollVotes.values()) { if (v === 'og') og++; else current++; }
+  return { og, current, total: og + current };
+}
+app.get('/api/version-poll', auth, async (req, res) => {
+  await ensureVersionPollSeeded();
+  res.json({ ...versionPollTotals(), myVote: versionPollVotes.get(key(req.user.name)) || null });
+});
+app.post('/api/version-poll', auth, async (req, res) => {
+  // Kid-only host (u169): adults can't play on friendfun.onrender.com,
+  // so they can't vote there either.
+  if (isSchoolSite(req) && isAdultUser(req.user)) return res.status(403).json({ error: 'FriendFun is for kids only' });
+  const choice = String(req.body?.choice || '').toLowerCase();
+  if (!VERSION_POLL_CHOICES.includes(choice)) return res.status(400).json({ error: 'Pick OG or the version right now' });
+  await ensureVersionPollSeeded();
+  const who = key(req.user.name);
+  if (versionPollVotes.has(who)) return res.status(400).json({ error: 'You already voted', ...versionPollTotals(), myVote: versionPollVotes.get(who) });
+  versionPollVotes.set(who, choice);
+  // Persist on the users row when the column exists; silently stays
+  // in-memory until the owner runs supabase_version_poll.sql.
+  try { await supabase.from('users').update({ version_poll: choice }).eq('name', req.user.name); } catch {}
+  res.json({ ok: true, ...versionPollTotals(), myVote: choice });
+});
+
 // Face check (u150; the age gate since u151): records ONLY the
 // on-device verification result — the word kid/adult + the timestamp.
 // The photo never leaves the player's device, so there is nothing to
@@ -800,6 +869,9 @@ app.post('/api/ping', auth, async (req, res) => {
 });
 
 app.put('/api/me/avatar', auth, async (req, res) => {
+  // Guests keep the classic Roblox guest look (u169) — sign up to
+  // change your avatar.
+  if (isGuest(req.user)) return res.status(400).json({ error: 'Guests keep the classic look — sign up to change your avatar' });
   const a = req.body || {};
   const hex = /^#[0-9a-fA-F]{6}$/;
   const colors = {};
@@ -2268,7 +2340,10 @@ createTrade({ app, auth, supabase, notify, key });
 createTwoUi({ app, auth, supabase, key });
 createTokens({ app, auth, supabase, key, rooms, broadcast });
 
-wss.on('connection', (ws) => {
+wss.on('connection', (ws, req) => {
+  // Host the socket came in on (Render serves both domains from one
+  // service) — used by the kid-only host check in the join handler.
+  const wsHost = String(req?.headers?.host || '').split(':')[0].toLowerCase();
   let player = null, room = null;
   ws.on('message', async (raw) => {
     let m; try { m = JSON.parse(raw); } catch { return; }
@@ -2286,6 +2361,9 @@ wss.on('connection', (ws) => {
       const g = gameRes.data;
 
       if (!u || !g) return send(ws, { t: 'error', error: 'Could not join' });
+      // Kid-only host (u169): adults can't play on friendfun.onrender.com,
+      // even if they connect straight to the game socket.
+      if (wsHost === SCHOOL_HOST && isAdultUser(u)) return send(ws, { t: 'error', error: 'FriendFun is for kids only' });
       let roomKey = g.id;
       if (m.server) {
         const ps = privateServers.get(String(m.server).toUpperCase());

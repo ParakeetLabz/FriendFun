@@ -90,6 +90,10 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 let token = localStorage.getItem('ff_token');
 let me = null;
 let cleanup = null;
+// Kid-only host (u169): friendfun.onrender.com is the kid version of
+// FunTopia — only kids can play there. (loginPage also has its own
+// SCHOOL_SITE const for the sign-up form; this one is for route().)
+const IS_SCHOOL_SITE = location.hostname.toLowerCase() === 'friendfun.onrender.com';
 
 async function api(method, url, body) {
   const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: body ? JSON.stringify(body) : undefined });
@@ -827,6 +831,106 @@ function showContractGate() {
   };
 }
 
+// Version poll (u169): after logging in, every player is asked which
+// version should be the website version — OG (the first version) or the
+// version right now. Forced before playing: full-screen, no X, no close,
+// no backdrop-click close. The only way through is voting. OPINION ONLY:
+// the vote never changes the site and never touches safety protections.
+// One vote per account, locked in — after voting the results show live
+// totals. On the school host only kids see it; adults there are blocked
+// by showKidOnlyBlock() below instead.
+const OG_PLAY_URL = 'https://friendfun-first-version.onrender.com';
+let versionPollState = null; // { og, current, total, myVote } once loaded
+let versionPollOpen = false;
+async function checkVersionPoll() {
+  if (versionPollState) return versionPollState;
+  try { versionPollState = await api('GET', '/api/version-poll'); }
+  catch { versionPollState = { og: 0, current: 0, total: 0, myVote: null }; }
+  return versionPollState;
+}
+function versionPollResultsHtml(totals) {
+  const total = totals.total || 0;
+  const pct = n => total ? Math.round((n / total) * 100) : 0;
+  return `<div class="version-poll-results">
+    <p><b>OG (the first version):</b> ${totals.og} vote${totals.og === 1 ? '' : 's'} — ${pct(totals.og)}%</p>
+    <p><b>The version right now:</b> ${totals.current} vote${totals.current === 1 ? '' : 's'} — ${pct(totals.current)}%</p>
+    <p class="muted small">${total} vote${total === 1 ? '' : 's'} so far. This is just a vote to share what you think — it doesn't change the site by itself.</p>
+  </div>`;
+}
+function showVersionPoll() {
+  if (versionPollOpen || document.querySelector('.version-poll-bg')) return;
+  versionPollOpen = true;
+  const bg = document.createElement('div');
+  bg.className = 'modal-bg version-poll-bg';
+  bg.innerHTML = `
+  <div class="modal modal-wide" role="dialog" aria-modal="true" aria-label="Which version should be the website version?">
+    <h2>Which version should be the website version?</h2>
+    <p class="muted">Try them both first if you like, then pick one. This is just a vote to share what you think — it doesn't change the site by itself.</p>
+    <p><a href="${OG_PLAY_URL}" target="_blank" rel="noopener">Play OG (the first version)</a><br><span class="muted small">Opens in a new tab. The OG site is still being set up, so it may not load yet.</span></p>
+    <p><a href="/" target="_blank" rel="noopener">Play the version right now</a><br><span class="muted small">Opens this site in a new tab.</span></p>
+    <div class="modal-actions" style="flex-direction:column;gap:8px;align-items:stretch">
+      <button class="btn-primary big" data-choice="og">OG (the first version)</button>
+      <button class="btn-primary big" data-choice="current">The version right now</button>
+    </div>
+    <div class="version-poll-err auth-err"></div>
+  </div>`;
+  document.body.appendChild(bg);
+  const errEl = bg.querySelector('.version-poll-err');
+  bg.querySelectorAll('[data-choice]').forEach(btn => {
+    btn.onclick = async () => {
+      const choice = btn.dataset.choice;
+      bg.querySelectorAll('[data-choice]').forEach(b => { b.disabled = true; });
+      errEl.textContent = '';
+      try {
+        const r = await api('POST', '/api/version-poll', { choice });
+        versionPollState = { og: r.og, current: r.current, total: r.total, myVote: r.myVote || choice };
+        showVersionPollResults(bg, versionPollState);
+      } catch (e) {
+        // Already voted (e.g. voted in another tab): show the results.
+        if (/already voted/i.test(e.message || '')) {
+          try { versionPollState = await api('GET', '/api/version-poll'); } catch {}
+          if (versionPollState?.myVote) { showVersionPollResults(bg, versionPollState); return; }
+        }
+        errEl.textContent = e.message || 'Could not save your vote — please try again.';
+        bg.querySelectorAll('[data-choice]').forEach(b => { b.disabled = false; });
+      }
+    };
+  });
+}
+function showVersionPollResults(bg, totals) {
+  const modal = bg.querySelector('.modal');
+  modal.innerHTML = `
+    <h2>Thanks for voting!</h2>
+    <p class="muted">Here's how everyone voted so far:</p>
+    ${versionPollResultsHtml(totals)}
+    <div class="modal-actions"><button class="btn-primary big version-poll-done">Start playing</button></div>`;
+  modal.querySelector('.version-poll-done').onclick = () => {
+    versionPollOpen = false;
+    bg.remove();
+    route();
+  };
+}
+
+// Kid-only host (u169): friendfun.onrender.com is the kid version of
+// FunTopia — only kids can play there. Adults (by the Funtopia Check face
+// result) are blocked before the lobby, with a plain message and a way to
+// log out. Guests count as kids, and the main site is unchanged.
+let kidOnlyBlockOpen = false;
+function showKidOnlyBlock() {
+  if (kidOnlyBlockOpen || document.querySelector('.kid-only-bg')) return;
+  kidOnlyBlockOpen = true;
+  const bg = document.createElement('div');
+  bg.className = 'modal-bg kid-only-bg';
+  bg.innerHTML = `
+  <div class="modal" role="dialog" aria-modal="true" aria-label="FriendFun is for kids only">
+    <h2>FriendFun is for kids only</h2>
+    <p class="muted">This version of FunTopia is just for kids, so grown-ups can't play here. You can play the full FunTopia on <a href="https://funtopia.zaydshub.com" target="_blank" rel="noopener">funtopia.zaydshub.com</a>.</p>
+    <div class="modal-actions"><button class="btn-primary big kid-only-logout">Log out</button></div>
+  </div>`;
+  document.body.appendChild(bg);
+  bg.querySelector('.kid-only-logout').onclick = () => { kidOnlyBlockOpen = false; bg.remove(); logout(); };
+}
+
 // ---------- pages ----------
 function loginPage() {
   document.getElementById('guest-badge')?.remove();
@@ -1122,6 +1226,8 @@ async function playPage(id, server, autoVoice) {
 // ---------- avatar editor ----------
 const SKIN = ['#f5cd30', '#ffcc99', '#e8b98a', '#c68e5b', '#8d5524', '#5c3a1e', '#ffffff', '#a3a2a5', '#1b2a35', '#0d69ac', '#6e99ca', '#2f8cff', '#a4bd47', '#4b974b', '#287f47', '#c4281c', '#ff66cc', '#8a4bd8', '#da8541', '#ffd400', '#000000', '#7c5c46'];
 async function avatarPage(tab = 'body') {
+  // Guests keep the classic Roblox guest look (u169) — no editor.
+  if (me?.guest) { mount('avatar', `<h1>Avatar Editor</h1><p class="muted">Guests look like the classic Roblox guest — yellow head and arms, blue torso, green legs, and a smile. <a href="#/login">Sign up</a> to change your avatar!</p>`); return; }
   try { await ensureAvatar3d(); } catch {}
   const av = structuredClone(me.avatar); av.head ??= 'head_classic'; av.rig ??= 'r6'; av.pants ??= 'pants_none';
   let part = 'all';
@@ -2082,6 +2188,13 @@ async function route() {
     // Safety (Phase 1): existing players must agree to the Terms of Use
     // before the lobby (or any page) mounts. Agreeing re-runs route().
     if (!me.contractAgreed) { showContractGate(); return; }
+    // Kid-only host (u169): FriendFun is the kid version — adults can't
+    // play here at all (face-check age group 'adult'). Guests count as
+    // kids and pass through to the poll; the main site is unchanged.
+    if (IS_SCHOOL_SITE && me.ageGroup === 'adult') { showKidOnlyBlock(); return; }
+    // Version poll (u169): forced before playing, opinion only. Players
+    // who already voted go straight in.
+    if (!(await checkVersionPoll()).myVote) { showVersionPoll(); return; }
     applyTheme();
     showIntro();
     if (my !== routing) return;
