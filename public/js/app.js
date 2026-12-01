@@ -417,7 +417,6 @@ function settingsPage() {
       <button class="btn-primary set-adult-btn">I am 18 or older</button>` : ''}
       ${me.ageGroup === 'child' ? `<p class="muted small">Swearing is hidden for you — yours and anyone else's. Adults cannot message you unless you are in the same family.</p>` : ''}
       <a class="set-row set-link" href="#/terms-of-use"><span><span class="ic">${icons.shield}</span> FunTopia Terms of Use</span><span class="muted">›</span></a>
-      <a class="set-row set-link" href="#/parent"><span><span class="ic">${icons.shield}</span> Parent View — see what your child does on FunTopia</span><span class="muted">›</span></a>
       <a class="set-row set-link" href="#/safety-qa"><span><span class="ic">${icons.shield}</span> Safety Q&amp;A</span><span class="muted">›</span></a>
     </section>
     <section class="admin-section"><h3>More</h3>
@@ -687,7 +686,7 @@ function startLobbyServices() {
 }
 
 async function renderLobby() {
-  const m = await import('./lobby.js?v=99f18a49');
+  const m = await import('./lobby.js?v=79b4cab6');
   await m.lobbyPage(lobbyDeps);
   wireLobbyAccountMenu();
   startLobbyServices();
@@ -2240,8 +2239,8 @@ async function route() {
       case 'ugc': { const m = await import('./ugc-studio.js?v=655e7564'); return m.ugcPage(ugcDeps); }
       case 'suggest': { const m = await import('./suggest.js?v=8c9eb7b4'); return m.suggestPage(suggestDeps); }
       case 'donate': { const m = await import('./donate.js?v=4aa6fdd7'); return m.donatePage(donateDeps); }
-      case 'family': { const m = await import('./family.js?v=ac1cc607'); return m.familyPage(familyDeps); }
-      case 'parent': { const m = await import('./parent.js?v=parentp2'); if (seg[1]) return m.parentChildPage(parentDeps, decodeURIComponent(seg[1])); return m.parentPage(parentDeps); }
+      // Family + Parent View pages removed (u170).
+      case 'family': case 'parent': location.hash = '#/home'; return;
       case 'forums': {
         const m = await import('./forums.js?v=p3forums1');
         if (seg[1]) return m.forumThreadPage(forumsDeps, decodeURIComponent(seg[1]));

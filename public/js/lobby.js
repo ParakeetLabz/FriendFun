@@ -96,7 +96,6 @@ export async function lobbyPage(D) {
           <div class="lb-rail-pop">
             <a class="lb-item" href="#/friends"><span class="ic">${icons.people}</span>FRIENDS${me.requests?.length ? ` <i class="lb-dot">${me.requests.length}</i>` : ''}</a>
             <a class="lb-item" href="#/messages"><span class="ic">${icons.chat}</span>MESSAGES${unreadDms ? ` <i class="lb-dot">${unreadDms}</i>` : ''}</a>
-            <a class="lb-item" href="#/family"><span class="ic">${FAMILY_LOGO}</span>FAMILY</a>
             <a class="lb-item" href="#/trades"><span class="ic">${icons.refresh}</span>TRADES</a>
           </div>
         </div>
