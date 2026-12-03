@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tower Defense — DashBlox</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <meta name="description" content="Build Archer, Cannon, Frost & Tesla towers, upgrade defenses, survive enemy waves & earn DashBitz in DashBlox Tower Defense!">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@600;700&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/game.css?v=20261124153429">
+  <script type="importmap">
+  { "imports": { "three": "./js/vendor/three.module.js" } }
+  </script>
+  <style>
+    body { margin: 0; overflow: hidden; background: #090d1a; color: #f8fafc; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; user-select: none; }
+    .td-layout { position: fixed; inset: 0; display: flex; flex-direction: column; padding: 72px 14px 12px; gap: 10px; }
+    .td-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; position: relative; }
+    #td-canvas { max-width: 100%; max-height: 100%; border-radius: 18px; border: 2px solid rgba(56,189,248,.35); box-shadow: 0 20px 50px rgba(0,0,0,.55); background: #0f172a; cursor: crosshair; touch-action: none; }
+    .td-dock { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 10px 14px; border-radius: 18px; background: rgba(15,23,42,.92); border: 1.5px solid rgba(255,255,255,.14); }
+    .tower-btn { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; border: 2px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); color: #f8fafc; font-family: inherit; font-weight: 700; font-size: .86rem; cursor: pointer; transition: .12s; }
+    .tower-btn:hover { border-color: #38bdf8; transform: translateY(-2px); }
+    .tower-btn.active { border-color: #facc15; background: rgba(250,204,21,.18); box-shadow: 0 0 14px rgba(250,204,21,.28); }
+    .tower-btn .cost { color: #fde047; font-size: .8rem; font-family: 'JetBrains Mono', monospace; }
+    .td-inspector { position: fixed; right: 16px; top: 76px; z-index: 25; width: min(280px, calc(100vw - 32px)); padding: 14px; border-radius: 16px; background: rgba(15,23,42,.95); border: 1.5px solid rgba(56,189,248,.45); box-shadow: 0 12px 32px rgba(0,0,0,.6); }
+    .td-inspector[hidden] { display: none; }
+    .td-modal { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(4,8,20,.82); backdrop-filter: blur(8px); padding: 20px; }
+    .td-modal[hidden] { display: none; }
+    .td-card { max-width: 460px; width: 100%; padding: 26px; text-align: center; border-radius: 22px; background: rgba(15,23,42,.96); border: 1.5px solid rgba(56,189,248,.45); }
+    @media (max-width: 680px) {
+      .td-layout { padding: 62px 8px 8px; gap: 6px; }
+      .td-dock { padding: 8px; gap: 6px; }
+      .tower-btn { padding: 6px 9px; font-size: .78rem; }
+      .td-inspector { left: 10px; right: 10px; width: auto; top: 68px; bottom: auto; }
+    }
+  </style>
+</head>
+<body class="dark-hud">
+  <h1 class="sr-only">Tower Defense — DashBlox</h1>
+
+  <header class="hud-top">
+    <div class="glass player-card">
+      <div>
+        <div style="font-weight:700; color:#fde047;">🪙 <span id="hud-gold">150</span> Gold • ❤️ <span id="hud-lives">20</span></div>
+        <div style="font-size:.82rem; color:#cbd5e1;">Score: <strong id="hud-score">0</strong> • <span id="hud-db" style="color:#4ade80;">+0 DB</span></div>
+      </div>
+    </div>
+    <div class="glass timer-card">
+      <div class="label" id="hud-status">BUILD PHASE</div>
+      <div class="timer" id="hud-wave" style="color:#38bdf8;">WAVE 1 / 15</div>
+    </div>
+    <nav class="top-actions">
+      <button class="btn icon" id="btn-pause" title="Pause (P / Esc)" aria-label="Pause game" type="button">⏸️</button>
+      <button class="btn icon" id="btn-speed" title="Toggle 1x/2x Speed" aria-label="Toggle game speed" type="button">1x</button>
+      <button class="btn icon" id="btn-mute" title="Mute (M)" aria-label="Toggle sound" type="button">🔊</button>
+      <details class="db-switcher">
+        <summary class="btn db-switch-btn" title="Switch Game">⚡ <span>Switch</span></summary>
+        <div class="db-switch-menu" role="menu">
+          <div class="db-switch-head">Quick Switch</div>
+          <a class="db-switch-item" href="play.html" role="menuitem">🧱 Obby &amp; Build</a>
+          <a class="db-switch-item" href="brawl.html" role="menuitem">👾 Monster Brawl</a>
+          <a class="db-switch-item" href="runner.html" role="menuitem">⚡ Neon Runner</a>
+          <a class="db-switch-item" href="skate.html" role="menuitem">🛹 Neon Skate</a>
+          <a class="db-switch-item" href="drive.html" role="menuitem">🚗 Neon Drive</a>
+          <a class="db-switch-item" href="uno.html" role="menuitem">🃏 Dash UNO</a>
+          <a class="db-switch-item db-switch-all" href="/#/home" target="_top" role="menuitem">🌍 All 31 Worlds →</a>
+        </div>
+      </details>
+      <script src="js/core/switcher.js?v=20261124153429"></script>
+      <button class="btn danger" id="btn-leave" title="Back to hub" type="button">← Hub</button>
+    </nav>
+  </header>
+
+  <div class="td-layout">
+    <div class="td-stage">
+      <canvas id="td-canvas" width="900" height="540"></canvas>
+    </div>
+
+    <div class="td-dock" id="td-dock">
+      <button class="tower-btn active" data-tower="archer" type="button" title="Fast single-target arrows">🏹 Archer <span class="cost">50g</span></button>
+      <button class="tower-btn" data-tower="cannon" type="button" title="Heavy splash damage">💣 Cannon <span class="cost">90g</span></button>
+      <button class="tower-btn" data-tower="frost" type="button" title="Slows enemies">❄️ Frost <span class="cost">80g</span></button>
+      <button class="tower-btn" data-tower="tesla" type="button" title="Chain lightning">⚡ Tesla <span class="cost">130g</span></button>
+      <button class="btn" id="btn-wave" type="button" style="background:linear-gradient(135deg,#22c55e,#0ea5e9); color:#fff; font-weight:700;">▶ Send Wave</button>
+      <button class="btn btn-ghost" id="btn-auto" type="button">🔁 Auto: OFF</button>
+    </div>
+  </div>
+
+  <div class="td-inspector" id="td-inspector" hidden>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+      <strong id="ins-title" style="color:#38bdf8;">🏹 Archer Lv.1</strong>
+      <button class="btn btn-sm btn-ghost" id="ins-close" aria-label="Close tower inspector" type="button">✕</button>
+    </div>
+    <div id="ins-stats" style="font-size:.82rem; color:#cbd5e1; margin-bottom:10px;">DMG: 18 • RNG: 135</div>
+    <div style="display:flex; gap:8px;">
+      <button class="btn btn-sm" id="ins-upgrade" type="button" style="flex:1; background:#22c55e; color:#fff;">⬆ Upgrade</button>
+      <button class="btn btn-sm danger" id="ins-sell" type="button">Sell</button>
+    </div>
+  </div>
+
+  <div class="td-modal" id="start-modal">
+    <div class="td-card">
+      <h2 style="margin:0 0 8px; font-size:2rem; background:linear-gradient(90deg,#38bdf8,#facc15,#f472b6); -webkit-background-clip:text; color:transparent;">🏰 BASTION TOWER DEFENSE</h2>
+      <p style="color:#cbd5e1; line-height:1.45; margin:0 0 16px;">Place <strong>Archer</strong>, <strong>Cannon</strong>, <strong>Frost</strong>, and <strong>Tesla</strong> towers along the path, upgrade them to Lv.3, and defend your core across <strong>15 Waves</strong>!</p>
+      <button class="btn btn-play" id="btn-play" type="button" style="width:100%;">⚔️ Defend the Core</button>
+    </div>
+  </div>
+
+  <div class="td-modal" id="pause-modal" hidden>
+    <div class="td-card">
+      <h2 style="margin:0 0 8px; color:#38bdf8; font-size:1.9rem;">PAUSED</h2>
+      <p style="color:#cbd5e1; margin:0 0 18px;">Plan your tower upgrades before resuming the wave.</p>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <button class="btn btn-play" id="btn-resume" type="button">▶ Resume</button>
+        <button class="btn" id="btn-pause-retry" type="button">🔁 Restart</button>
+        <button class="btn danger" id="btn-pause-home" type="button">🏠 Back to Hub</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="td-modal" id="end-modal" hidden>
+    <div class="td-card">
+      <h2 id="end-title" style="margin:0 0 8px; color:#facc15; font-size:1.9rem;">🏆 VICTORY!</h2>
+      <p id="end-desc" style="color:#e2e8f0; margin:0 0 18px; line-height:1.5;"></p>
+      <div style="display:flex; gap:10px; justify-content:center;">
+        <button class="btn btn-play" id="btn-retry" type="button">🔁 Play Again</button>
+        <button class="btn danger" id="btn-home" type="button">🏠 Back to Hub</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/td/main.js?v=20261124153429"></script>
+  <script type="module" src="./js/core/shell.js"></script>
+</body>
+</html>

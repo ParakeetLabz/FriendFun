@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Neon Pinball — DashBlox</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <meta name="description" content="Neon Pinball: an original arcade pinball table with bumpers, slingshots, drop targets, rollover lanes, a saucer and multiball.">
+  <link rel="stylesheet" href="css/game.css?v=20261126004634">
+  <style>
+    html, body { max-width: 100vw; overflow-x: hidden; }
+    body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 70px 8px 10px; box-sizing: border-box; background: radial-gradient(circle at top, #1e1b4b, #030712); overflow: hidden; }
+    .pb-wrap { width: 100%; max-width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; box-sizing: border-box; }
+    #pb-canvas { max-width: calc(100vw - 20px); width: auto; height: min(calc(100dvh - 120px), calc((100vw - 24px) * 7 / 4)); aspect-ratio: 4 / 7; box-sizing: border-box; border-radius: 16px; border: 2px solid rgba(168,85,247,.6); box-shadow: 0 0 40px rgba(168,85,247,.35), 0 22px 60px rgba(0,0,0,.85); background: #050314; touch-action: none; user-select: none; }
+    .pb-help { font: 600 .78rem/1.4 system-ui, sans-serif; color: #c4b5fd; text-align: center; max-width: calc(100vw - 16px); }
+    .pb-overlay { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(3,2,15,.82); backdrop-filter: blur(6px); z-index: 8; padding: 80px 16px 16px; box-sizing: border-box; }
+    .pb-overlay[hidden] { display: none; }
+    .pb-card { background: rgba(15,10,40,.95); border: 2px solid #a855f7; border-radius: 20px; box-shadow: 0 0 30px rgba(168,85,247,.4); color: #ede9fe; max-width: 420px; width: 100%; padding: 24px; text-align: center; font-family: system-ui, sans-serif; box-sizing: border-box; }
+    .pb-card h2 { margin: 0 0 8px; font-size: 2rem; color: #f0abfc; text-shadow: 0 0 14px #d946ef; letter-spacing: 1px; }
+    .pb-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+    @media (max-width: 480px) {
+      .hud-top { top: 8px; left: 8px; right: 8px; }
+      .top-actions { gap: 5px; flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
+      .top-actions .btn { padding: 6px 10px; font-size: 13px; }
+    }
+    @media (pointer: coarse) { .pb-help { display: none; } #pb-canvas { height: min(calc(100dvh - 84px), calc((100vw - 20px) * 7 / 4)); } }
+  </style>
+</head>
+<body class="dark-hud">
+  <h1 class="sr-only">Neon Pinball — DashBlox</h1>
+  <header class="hud-top">
+    <nav class="top-actions">
+      <button class="btn icon" id="btn-pause" type="button" title="Pause (P / Esc)" aria-label="Pause game">⏸️</button>
+      <button class="btn icon" id="btn-mute" type="button" title="Mute (M)" aria-label="Toggle mute">🔊</button>
+      <button class="btn danger" id="btn-leave" type="button" title="Back to hub">← Hub</button>
+    </nav>
+  </header>
+
+  <main class="pb-wrap">
+    <canvas id="pb-canvas" width="400" height="700"></canvas>
+    <div class="pb-help"><b>Z / ← / A</b> left flipper • <b>/ / → / D</b> right flipper • hold <b>Space / ↓</b> to pull the plunger • <b>N</b> nudge • <b>P</b> pause<br>Touch: tap left / right side for flippers • hold the right side to launch</div>
+
+    <div class="pb-overlay" id="ov-start">
+      <div class="pb-card">
+        <h2>NEON PINBALL</h2>
+        <p>Light the lanes, smash the bumpers, knock down the targets and sink the saucer 3 times for <b>MULTIBALL</b>!</p>
+        <p id="pb-best" style="color:#fde047"></p>
+        <div class="pb-row"><button class="btn btn-play" id="btn-start" type="button">▶ Play</button></div>
+      </div>
+    </div>
+    <div class="pb-overlay" id="ov-pause" hidden>
+      <div class="pb-card">
+        <h2>PAUSED</h2>
+        <div class="pb-row"><button class="btn btn-play" id="btn-resume" type="button">▶ Resume</button><button class="btn" id="btn-restart" type="button">🔁 Restart</button></div>
+      </div>
+    </div>
+    <div class="pb-overlay" id="ov-over" hidden>
+      <div class="pb-card">
+        <h2>GAME OVER</h2>
+        <p id="pb-final"></p>
+        <div class="pb-row"><button class="btn btn-play" id="btn-again" type="button">🔁 Play Again</button><button class="btn" id="btn-home" type="button">🏠 Hub</button></div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="js/pinball/main.js?v=20261126004634"></script>
+  <script type="module" src="./js/core/shell.js?v=20261126004634"></script>
+</body>
+</html>

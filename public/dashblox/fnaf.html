@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Five Nights at Blox's — DashBlox</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <meta name="description" content="Survive from 12 AM to 6 AM in the haunted Security Office! Watch CCTV Cameras, flash Hallway Lights, slam Blast Doors &amp; survive the jumpscares!">
+  <link rel="stylesheet" href="css/common.css?v=202612021920">
+  <link rel="stylesheet" href="css/game.css?v=202612021920">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./js/vendor/three.module.js"
+      }
+    }
+  </script>
+  <style>
+    html, body { margin: 0; width: 100%; height: 100dvh; overflow: hidden; background: #010204; color: #e2e8f0; font-family: var(--font-mono); user-select: none; }
+    .fn-office {
+      position: fixed; inset: 0; padding: calc(74px + env(safe-area-inset-top, 0px)) 16px 16px;
+      display: grid; grid-template-columns: 130px 1fr 130px; gap: 12px; box-sizing: border-box;
+      background: radial-gradient(circle at center, #080b12 0%, #010204 85%);
+    }
+    .fn-office.blackout { background: #000 !important; filter: brightness(0.45); }
+    .fn-door-col { display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+    .fn-hall {
+      height: 240px; border-radius: 12px; border: 2px solid #1e293b; background: #020306;
+      display: grid; place-items: center; font-size: 2.2rem; position: relative; overflow: hidden;
+      box-shadow: inset 0 0 30px rgba(0,0,0,0.95);
+    }
+    .fn-hall.lit { background: #1e293b; border-color: #fde047; box-shadow: inset 0 0 25px rgba(253,224,71,0.35); }
+    .fn-hall.closed { background: repeating-linear-gradient(0deg, #334155 0 14px, #0f172a 14px 28px); border-color: #ef4444; }
+    .fn-hall canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .fn-center {
+      display: flex; flex-direction: column; gap: 10px; justify-content: space-between;
+      padding: 14px; border-radius: 18px; background: rgba(6, 9, 16, 0.94); border: 1.5px solid #1e293b;
+    }
+    .fn-cam-view {
+      flex: 1; min-height: 200px; border-radius: 14px; background: #020408; border: 2px solid #16a34a;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; position: relative; overflow: hidden;
+    }
+    #cam-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    .fn-cams { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+    .fn-overlay { position: fixed; inset: 0; z-index: 25; display: grid; place-items: center; padding: 80px 16px 16px; background: rgba(1,2,4,0.95); }
+    .fn-overlay[hidden] { display: none; }
+    .fn-card { width: min(440px, 100%); padding: 24px; border-radius: 18px; background: #090d16; border: 2px solid #dc2626; text-align: center; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 0 40px rgba(220,38,38,0.35); }
+    #jumpscare-overlay {
+      position: fixed; inset: 0; z-index: 40; background: #000; display: grid; place-items: center;
+      animation: fnShake 0.08s infinite;
+    }
+    #jumpscare-overlay[hidden] { display: none; }
+    #jumpscare-canvas { width: 100%; height: 100%; display: block; }
+    @keyframes fnShake {
+      0% { transform: translate(0, 0) scale(1.02); }
+      25% { transform: translate(-12px, 8px) scale(1.06); }
+      50% { transform: translate(10px, -10px) scale(1.04); }
+      75% { transform: translate(-8px, -6px) scale(1.08); }
+      100% { transform: translate(8px, 10px) scale(1.02); }
+    }
+  </style>
+</head>
+<body class="dark-hud" data-controls="Left/Right Doors &amp; Lights, plus CCTV Camera Monitor. Survive until 6:00 AM!">
+  <h1 class="sr-only">Five Nights at Blox's — DashBlox</h1>
+
+  <header class="hud-top">
+    <div class="glass player-card">
+      <div>
+        <div style="font-weight:800;color:#4ade80;font-size:.95rem;" id="hud-power">POWER: 100%</div>
+        <div style="font-size:.75rem;color:#cbd5e1;" id="hud-usage">USAGE: ▮</div>
+      </div>
+    </div>
+    <div class="glass timer-card">
+      <div class="label">NIGHT 1</div>
+      <div class="timer" id="hud-clock">12 AM</div>
+    </div>
+    <nav class="top-actions">
+      <button class="btn icon" id="btn-mute" type="button" title="Mute (M)" aria-label="Toggle mute">🔊</button>
+      <a class="btn danger" id="btn-leave" href="/#/home" target="_top">← Hub</a>
+    </nav>
+  </header>
+
+  <main class="fn-office" id="fn-office">
+    <div class="fn-door-col">
+      <div class="fn-hall" id="hall-left"><canvas id="hall-left-canvas" width="140" height="240"></canvas></div>
+      <button class="btn btn-ghost btn-sm" id="btn-door-l" type="button">🚪 L DOOR</button>
+      <button class="btn btn-ghost btn-sm" id="btn-light-l" type="button">💡 L LIGHT</button>
+    </div>
+
+    <section class="fn-center">
+      <div class="fn-cam-view" id="fn-cam-view">
+        <canvas id="cam-canvas" width="640" height="320"></canvas>
+        <div style="position:absolute;top:10px;left:12px;color:#4ade80;font-size:.82rem;z-index:2;text-shadow:0 0 6px #000;" id="cam-label">● REC — CAM 1A (STAGE)</div>
+        <div style="position:relative;z-index:2;font-size:.85rem;color:#fca5a5;margin-top:auto;margin-bottom:10px;background:rgba(0,0,0,0.65);padding:3px 10px;border-radius:8px;" id="cam-desc">Checking camera feed...</div>
+      </div>
+      <div class="fn-cams">
+        <button class="btn btn-ghost btn-sm" data-cam="1A" type="button">CAM 1A</button>
+        <button class="btn btn-ghost btn-sm" data-cam="1B" type="button">CAM 1B</button>
+        <button class="btn btn-ghost btn-sm" data-cam="2A" type="button">CAM 2A (L)</button>
+        <button class="btn btn-ghost btn-sm" data-cam="4A" type="button">CAM 4A (R)</button>
+        <button class="btn btn-ghost btn-sm" id="btn-cam-toggle" type="button">📺 Monitor: ON</button>
+      </div>
+    </section>
+
+    <div class="fn-door-col">
+      <div class="fn-hall" id="hall-right"><canvas id="hall-right-canvas" width="140" height="240"></canvas></div>
+      <button class="btn btn-ghost btn-sm" id="btn-door-r" type="button">🚪 R DOOR</button>
+      <button class="btn btn-ghost btn-sm" id="btn-light-r" type="button">💡 R LIGHT</button>
+    </div>
+  </main>
+
+  <div id="jumpscare-overlay" hidden>
+    <canvas id="jumpscare-canvas" width="800" height="600"></canvas>
+  </div>
+
+  <div class="fn-overlay" id="start-overlay" role="dialog" aria-modal="true" aria-labelledby="start-title">
+    <div class="fn-card">
+      <h2 id="start-title" style="margin:0;color:#ef4444;">👁️ FIVE NIGHTS AT BLOX'S</h2>
+      <p style="margin:0;font-size:.88rem;color:#cbd5e1;">12:00 AM to 6:00 AM. Something is walking the halls... Watch the grainy CCTV cameras, flash the doorway lights before opening doors, and slam the Blast Doors before they get inside.</p>
+      <button class="btn btn-play" id="btn-start" type="button">▶ Begin Night Shift</button>
+      <a class="btn btn-ghost" href="/#/home" target="_top">Back to Hub</a>
+    </div>
+  </div>
+
+  <div class="fn-overlay" id="over-overlay" role="dialog" aria-modal="true" aria-labelledby="over-title" hidden>
+    <div class="fn-card">
+      <h2 id="over-title" style="margin:0;color:#ef4444;">💀 YOU DIED</h2>
+      <p id="over-desc" style="margin:0;font-size:.88rem;color:#cbd5e1;"></p>
+      <button class="btn btn-play" id="btn-again" type="button">↻ Try Again</button>
+      <a class="btn btn-ghost" href="/#/home" target="_top">Back to Hub</a>
+    </div>
+  </div>
+
+  <script type="module" src="js/fnaf/main.js?v=202612021920"></script>
+  <script type="module" src="./js/core/shell.js"></script>
+</body>
+</html>

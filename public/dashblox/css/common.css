@@ -1,0 +1,387 @@
+/* ==========================================================================
+   DashBlox Design System — Tactile Voxel-Arcade Edition (common.css)
+   Generated & Maintained via Stitch Build Loop (.stitch/DESIGN.md)
+   ========================================================================== */
+
+[hidden] { display: none !important; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+:root {
+  /* Core Canvas & Depth Surfaces (Stitch Cybernetic Blockspace + Voxel Arcade) */
+  --bg: #070b19;
+  --bg2: #0b1021;
+  --bg-elevated: #131d38;
+  --surface-void: #0b1021;
+  --surface-card: #111827;
+  --surface-elevated: #1e293b;
+  --surface-well: rgba(6, 10, 22, 0.58);
+
+  /* Glass & Specular Borders */
+  --glass: rgba(17, 25, 48, 0.74);
+  --glass-hover: rgba(24, 35, 66, 0.84);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --glass-border-strong: rgba(255, 255, 255, 0.24);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+
+  /* Ink & Typography Hierarchy */
+  --text: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --muted: #8b9bb8;
+
+  /* Brand & Semantic Accents + 3D Lip Shades */
+  --primary: #00b4ff;
+  --primary2: #3b82f6;
+  --primary-lip: #026aa7;
+  --primary-glow: rgba(0, 180, 255, 0.35);
+
+  --accent: #facc15;
+  --accent2: #f59e0b;
+  --accent-lip: #b45309;
+  --accent-glow: rgba(250, 204, 21, 0.35);
+
+  --success: #22c55e;
+  --success2: #10b981;
+  --success-lip: #15803d;
+  --success-glow: rgba(34, 197, 94, 0.38);
+
+  --danger: #f43f5e;
+  --danger2: #e11d48;
+  --danger-lip: #9f1239;
+  --danger-glow: rgba(244, 63, 94, 0.35);
+
+  --violet: #a855f7;
+  --violet-lip: #6b21a8;
+
+  /* Geometry, Elevation & Motion Tokens */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius: 20px;
+  --radius-xl: 26px;
+  --radius-pill: 999px;
+
+  --shadow-card: 0 18px 44px -10px rgba(0, 0, 0, 0.55), var(--glass-highlight);
+  --shadow-card-hover: 0 26px 56px -10px rgba(0, 0, 0, 0.68), 0 0 0 1px rgba(0, 180, 255, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+
+  --font-display: 'Space Grotesk', 'Fredoka', 'Outfit', system-ui, -apple-system, sans-serif;
+  --font: 'Plus Jakarta Sans', 'Fredoka', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  min-height: 100%;
+}
+
+body {
+  font-family: var(--font);
+  color: var(--text);
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(1100px 580px at 12% -8%, rgba(0, 180, 255, 0.20), transparent 65%),
+    radial-gradient(950px 520px at 95% 4%, rgba(168, 85, 247, 0.16), transparent 62%),
+    radial-gradient(800px 500px at 50% 105%, rgba(34, 197, 94, 0.10), transparent 65%),
+    linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%);
+  background-attachment: fixed;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, .brand {
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
+}
+
+a {
+  color: var(--primary);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+button {
+  font-family: var(--font-display);
+  cursor: pointer;
+}
+
+.btn:focus-visible,
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2.5px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.btn, button, a {
+  touch-action: manipulation;
+}
+
+/* --- Custom Scrollbar --- */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(7, 11, 25, 0.55);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.24);
+  border-radius: var(--radius-pill);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 180, 255, 0.48);
+}
+
+/* --- Tactile Glass Card Surface --- */
+.glass {
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  box-shadow: var(--shadow-card);
+}
+
+/* --- 3D Keycap Tactile Buttons --- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: var(--radius-md);
+  padding: 11px 20px;
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #ffffff;
+  background: linear-gradient(180deg, var(--primary) 0%, var(--primary2) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 4px 0 var(--primary-lip),
+    0 10px 22px -4px var(--primary-glow);
+  transition:
+    transform 0.14s var(--ease-spring),
+    box-shadow 0.14s var(--ease-spring),
+    filter 0.14s ease,
+    background 0.15s ease;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  user-select: none;
+}
+
+.btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.52),
+    0 6px 0 var(--primary-lip),
+    0 14px 28px -4px rgba(0, 180, 255, 0.5);
+  filter: brightness(1.05);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 1px 0 var(--primary-lip),
+    0 4px 10px -2px var(--primary-glow);
+}
+
+.btn:disabled {
+  filter: grayscale(0.55) brightness(0.8);
+  cursor: not-allowed;
+  opacity: 0.72;
+  transform: none !important;
+}
+
+.btn-ghost {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--glass-border);
+  color: var(--text);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 3px 0 rgba(0, 0, 0, 0.35);
+  text-shadow: none;
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: var(--glass-border-strong);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 5px 0 rgba(0, 0, 0, 0.42);
+}
+
+.btn-ghost:active:not(:disabled) {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 1px 0 rgba(0, 0, 0, 0.4);
+}
+
+.btn-play {
+  background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 4px 0 var(--success-lip),
+    0 10px 22px -4px var(--success-glow);
+}
+
+.btn-play:hover:not(:disabled) {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 6px 0 var(--success-lip),
+    0 14px 28px -4px rgba(34, 197, 94, 0.55);
+}
+
+.btn-play:active:not(:disabled) {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 1px 0 var(--success-lip),
+    0 4px 10px -2px var(--success-glow);
+}
+
+.btn-danger {
+  background: linear-gradient(180deg, var(--danger) 0%, var(--danger2) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    0 4px 0 var(--danger-lip),
+    0 10px 22px -4px var(--danger-glow);
+}
+
+.btn-danger:hover:not(:disabled) {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.48),
+    0 6px 0 var(--danger-lip),
+    0 14px 26px -4px rgba(244, 63, 94, 0.52);
+}
+
+.btn-danger:active:not(:disabled) {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 1px 0 var(--danger-lip);
+}
+
+/* --- Form Fields & Recessed Wells --- */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field label {
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.field input {
+  font-family: var(--font);
+  font-size: 0.98rem;
+  font-weight: 500;
+  color: var(--text);
+  background: var(--surface-well);
+  border: 1.5px solid var(--glass-border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  outline: none;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.35);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.field input::placeholder {
+  color: var(--muted);
+}
+
+.field input:focus {
+  border-color: var(--primary);
+  background: rgba(10, 16, 34, 0.78);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.3),
+    0 0 0 3px rgba(0, 180, 255, 0.25);
+}
+
+.error {
+  color: #fda4af;
+  font-size: 0.88rem;
+  font-weight: 600;
+  min-height: 1.25em;
+}
+
+/* --- Voxel Floating Cubes Ambient Background --- */
+.cubes {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.cubes span {
+  position: absolute;
+  bottom: -80px;
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+  opacity: 0.22;
+  box-shadow:
+    inset 0 3px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -5px 0 rgba(0, 0, 0, 0.28);
+  animation: rise linear infinite;
+}
+
+@keyframes rise {
+  to {
+    transform: translateY(-120vh) rotate(540deg);
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes hudPop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+
+.hud-pop {
+  animation: hudPop 220ms var(--ease-spring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .btn:hover:not(:disabled),
+  .btn:active:not(:disabled) {
+    transform: none !important;
+  }
+}

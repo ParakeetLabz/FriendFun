@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Crash King: Car Mayhem — DashBlox</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <meta name="description" content="3D Car Destruction & Stunt Simulator: Mega Ramps, Hydraulic Presses, Rotating Hammers, Explosive Barrels, Slow-Motion Crashes & 3 Vehicles!">
+  <link rel="stylesheet" href="css/common.css?v=202611282030">
+  <link rel="stylesheet" href="css/game.css?v=202611282030">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./js/vendor/three.module.js"
+      }
+    }
+  </script>
+  <style>
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #090b16;
+      user-select: none;
+    }
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+      outline: none;
+    }
+    .mayhem-controls-bar {
+      position: fixed;
+      left: 14px;
+      bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+      z-index: 16;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .mayhem-hint {
+      position: fixed;
+      bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 13;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(10, 16, 34, 0.8);
+      border: 1px solid rgba(251, 146, 60, 0.35);
+      font-size: 0.76rem;
+      color: #cbd5e1;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    .mayhem-toasts {
+      position: fixed;
+      top: calc(78px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 16;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+    }
+    .mayhem-toast {
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(251, 146, 60, 0.55);
+      color: #fef08a;
+      font-size: 0.82rem;
+      font-weight: 800;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    }
+    .mayhem-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      display: grid;
+      place-items: center;
+      padding: 80px 16px 16px;
+      background: rgba(4, 7, 18, 0.84);
+      backdrop-filter: blur(8px);
+    }
+    .mayhem-overlay[hidden] { display: none; }
+    .mayhem-card {
+      width: min(500px, 100%);
+      padding: 24px;
+      border-radius: 22px;
+      background: rgba(13, 20, 41, 0.96);
+      border: 1.5px solid rgba(251, 146, 60, 0.5);
+      text-align: center;
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+    }
+    .mayhem-card h2 { margin: 0; font-size: 1.65rem; color: #fb923c; }
+    .mayhem-card p { margin: 0; font-size: 0.9rem; color: #cbd5e1; line-height: 1.45; }
+    .car-picker {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .car-pick-btn {
+      padding: 10px 8px;
+      border-radius: 14px;
+      border: 1.5px solid rgba(148, 163, 184, 0.28);
+      background: rgba(15, 23, 42, 0.85);
+      color: #e2e8f0;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      align-items: center;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .car-pick-btn.active {
+      border-color: #fb923c;
+      background: rgba(251, 146, 60, 0.2);
+      color: #fff;
+    }
+    .slomo-active {
+      border-color: #38bdf8 !important;
+      background: rgba(56, 189, 248, 0.28) !important;
+      color: #e0f2fe !important;
+    }
+    @media (max-width: 780px) { .mayhem-hint { display: none; } }
+  </style>
+</head>
+<body class="dark-hud" data-controls="Drive: WASD / Arrows. Nitro: Shift. Handbrake: Space. Slow-Mo: T. Camera: C. Reset: R.">
+  <h1 class="sr-only">Crash King: Car Mayhem — DashBlox</h1>
+  <canvas id="game-canvas" aria-label="3D Car Destruction Simulator"></canvas>
+
+  <header class="hud-top">
+    <div class="glass player-card">
+      <div>
+        <div style="font-family:var(--font-mono);font-weight:700;color:#fb923c;font-size:.92rem;" id="hud-speed">0 MPH • 0% DMG</div>
+        <div style="font-size:.75rem;color:#cbd5e1;">Mayhem <strong id="hud-score">0</strong> • <span id="hud-db" style="color:#4ade80;">+0 DB</span></div>
+      </div>
+    </div>
+    <div class="glass timer-card">
+      <div class="label" id="hud-nitro-label">NITRO 100%</div>
+      <div class="timer" id="hud-timer">02:00</div>
+    </div>
+    <nav class="top-actions">
+      <button class="btn icon" id="btn-mute" type="button" title="Mute (M)" aria-label="Toggle mute">🔊</button>
+      <a class="btn danger" id="btn-leave" href="/#/home" target="_top">← Hub</a>
+    </nav>
+  </header>
+
+  <div class="mayhem-toasts" id="mayhem-toasts" aria-live="polite"></div>
+
+  <div class="mayhem-controls-bar">
+    <button class="btn btn-ghost btn-sm" id="btn-slomo" type="button">⏱️ Slow-Mo (T)</button>
+    <button class="btn btn-ghost btn-sm" id="btn-cam" type="button">🎥 Camera (C)</button>
+    <button class="btn btn-ghost btn-sm" id="btn-reset" type="button">🔄 Reset Car (R)</button>
+  </div>
+
+  <div class="mayhem-hint"><strong>WASD</strong> Drive • <strong>Shift</strong> Nitro • <strong>Space</strong> Brake • <strong>T</strong> Slow-Mo • <strong>C</strong> Cam • <strong>R</strong> Reset</div>
+
+  <div class="mayhem-overlay" id="start-overlay" role="dialog" aria-modal="true" aria-labelledby="start-title">
+    <div class="mayhem-card">
+      <h2 id="start-title">💥 CRASH KING: CAR MAYHEM</h2>
+      <p>Blast through hydraulic crushers, swinging wrecking hammers, mega stunt ramps, and explosive barrels! Watch your car crumple and fly apart in Slow-Motion!</p>
+      <div class="car-picker" id="car-picker">
+        <button type="button" class="car-pick-btn active" data-car="muscle"><span>🏎️</span><strong>Muscle V8</strong><span>Fast &amp; Drift</span></button>
+        <button type="button" class="car-pick-btn" data-car="pickup"><span>🛻</span><strong>Baja Truck</strong><span>Balanced</span></button>
+        <button type="button" class="car-pick-btn" data-car="monster"><span>🚜</span><strong>Titan Monster</strong><span>Heavy Armor</span></button>
+      </div>
+      <button class="btn btn-play" id="btn-start" type="button">🔥 Start Destruction</button>
+      <a class="btn btn-ghost" href="/#/home" target="_top">Back to Hub</a>
+    </div>
+  </div>
+
+  <div class="mayhem-overlay" id="over-overlay" role="dialog" aria-modal="true" aria-labelledby="over-title" hidden>
+    <div class="mayhem-card">
+      <h2 id="over-title">🏁 MAYHEM COMPLETE!</h2>
+      <p id="over-desc"></p>
+      <button class="btn btn-play" id="btn-again" type="button">↻ Wreck Again</button>
+      <a class="btn btn-ghost" href="/#/home" target="_top">Back to Hub</a>
+    </div>
+  </div>
+
+  <script type="module" src="js/mayhem/main.js?v=202611282030"></script>
+  <script type="module" src="./js/core/shell.js"></script>
+</body>
+</html>

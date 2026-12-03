@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>MarketBlox — DashBlox</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <meta name="description" content="MarketBlox is an online board game like Monopoly! Roll dice, buy DashBlox properties, build houses, collect rent &amp; bankrupt rivals!">
+  <link rel="stylesheet" href="css/common.css?v=202612011730">
+  <link rel="stylesheet" href="css/game.css?v=202612011730">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./js/vendor/three.module.js"
+      }
+    }
+  </script>
+  <style>
+    html, body { margin: 0; width: 100%; height: 100dvh; overflow: hidden; background: #0b1628; color: #f8fafc; user-select: none; }
+    .mb-wrap {
+      position: fixed; inset: 0;
+      padding: calc(74px + env(safe-area-inset-top, 0px)) 12px 14px;
+      display: grid; grid-template-columns: 1fr 300px; gap: 12px; box-sizing: border-box;
+    }
+    .mb-board-box { display: grid; place-items: center; min-height: 0; }
+    #mb-canvas { width: auto; height: auto; max-width: 100%; max-height: 100%; aspect-ratio: 1 / 1; border-radius: 18px; border: 2px solid rgba(56,189,248,0.45); background: #14532d; box-shadow: 0 20px 50px rgba(0,0,0,0.65); cursor: pointer; }
+    .mb-side { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 18px; background: rgba(13,20,41,0.92); border: 1px solid rgba(148,163,184,0.28); overflow-y: auto; }
+    .mb-log { flex: 1; min-height: 120px; overflow-y: auto; font-size: 0.78rem; color: #cbd5e1; display: flex; flex-direction: column; gap: 5px; }
+    .mb-actions { display: flex; flex-direction: column; gap: 7px; }
+    .mb-overlay { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 16px; background: rgba(5,10,22,0.84); backdrop-filter: blur(8px); }
+    .mb-overlay[hidden] { display: none; }
+    .mb-card { width: min(420px, 100%); padding: 24px; border-radius: 20px; background: rgba(15,23,42,0.96); border: 2px solid #4ade80; text-align: center; display: flex; flex-direction: column; gap: 12px; }
+    @media (max-width: 780px) { .mb-wrap { grid-template-columns: 1fr; grid-template-rows: 1fr 240px; } }
+  </style>
+</head>
+<body class="dark-hud" data-controls="Roll Dice, Buy Properties, Build Houses &amp; Collect Rent — just like Monopoly!">
+  <h1 class="sr-only">MarketBlox — DashBlox</h1>
+
+  <header class="hud-top">
+    <div class="glass player-card">
+      <div>
+        <div style="font-family:var(--font-mono);font-weight:700;color:#4ade80;font-size:.92rem;" id="hud-cash">$1,500 • 0 Props</div>
+        <div style="font-size:.75rem;color:#cbd5e1;" id="hud-turn">YOUR TURN • Online <strong id="hud-online">1</strong></div>
+      </div>
+    </div>
+    <div class="glass timer-card">
+      <div class="label">MARKETBLOX</div>
+      <div class="timer" id="hud-dice">🎲 -</div>
+    </div>
+    <nav class="top-actions">
+      <button class="btn icon" id="btn-mute" type="button" title="Mute (M)" aria-label="Toggle mute">🔊</button>
+      <a class="btn danger" id="btn-leave" href="/#/home" target="_top">← Hub</a>
+    </nav>
+  </header>
+
+  <main class="mb-wrap">
+    <div class="mb-board-box">
+      <canvas id="mb-canvas" width="640" height="640" aria-label="MarketBlox board"></canvas>
+    </div>
+    <aside class="mb-side">
+      <div style="font-size:.82rem;color:#94a3b8;">Online board game like Monopoly!</div>
+      <div id="mb-players" style="display:flex;flex-direction:column;gap:5px;font-size:.82rem;"></div>
+      <div class="mb-actions">
+        <button class="btn btn-play" id="btn-roll" type="button">🎲 Roll Dice</button>
+        <button class="btn btn-ghost" id="btn-buy" type="button" disabled>🏠 Buy Property</button>
+        <button class="btn btn-ghost" id="btn-house" type="button" disabled>🏘️ Build House ($100)</button>
+        <button class="btn btn-ghost" id="btn-bail" type="button" hidden>🔓 Pay Bail ($50)</button>
+        <button class="btn btn-ghost" id="btn-end" type="button" disabled>⏭️ End Turn</button>
+      </div>
+      <div class="mb-log" id="mb-log"></div>
+    </aside>
+  </main>
+
+  <div class="mb-overlay" id="over-overlay" role="dialog" aria-modal="true" aria-labelledby="over-title" hidden>
+    <div class="mb-card">
+      <h2 id="over-title" style="margin:0;color:#4ade80;">🏆 MARKETBLOX WINNER!</h2>
+      <p id="over-desc" style="margin:0;font-size:.9rem;color:#cbd5e1;"></p>
+      <button class="btn btn-play" id="btn-again" type="button">↻ Play Again</button>
+      <a class="btn btn-ghost" href="/#/home" target="_top">Back to Hub</a>
+    </div>
+  </div>
+
+  <script type="module" src="js/marketblox/main.js?v=202612021920"></script>
+  <script type="module" src="./js/core/shell.js"></script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Suggestions — DashBlox</title>
+  <meta name="description" content="Send private suggestions to the DashBlox owner.">
+  <meta name="theme-color" content="#0b1021">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="stylesheet" href="css/game.css?v=20261126004634">
+  <style>
+    body { margin: 0; min-height: 100dvh; background: radial-gradient(circle at top, #1e293b, #070b19); color: #e2e8f0; font-family: system-ui, sans-serif; padding: 80px 12px 24px; box-sizing: border-box; }
+    .sg-shell { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .sg-card { background: rgba(15,23,42,.92); border: 1.5px solid rgba(250,204,21,.4); border-radius: 18px; padding: 20px; box-shadow: 0 18px 44px rgba(0,0,0,.5); }
+    .sg-card h1, .sg-card h2 { margin: 0 0 6px; }
+    .sg-card h1 { font-size: 1.6rem; color: #fde047; }
+    .sg-sub { color: #94a3b8; font-size: .92rem; margin: 0 0 14px; }
+    textarea { width: 100%; min-height: 120px; resize: vertical; box-sizing: border-box; border-radius: 12px; border: 1.5px solid rgba(148,163,184,.4); background: #0b1021; color: #f1f5f9; padding: 12px; font: inherit; font-size: 1rem; }
+    textarea:focus { outline: 2px solid #facc15; border-color: transparent; }
+    .sg-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+    .sg-count { font-size: .8rem; color: #94a3b8; }
+    .sg-status { min-height: 1.3em; margin-top: 10px; font-weight: 600; }
+    .sg-status.ok { color: #4ade80; } .sg-status.err { color: #f87171; }
+    .sg-lock { display: inline-flex; gap: 6px; align-items: center; font-size: .8rem; color: #fde047; background: rgba(250,204,21,.12); border: 1px solid rgba(250,204,21,.35); padding: 3px 10px; border-radius: 999px; }
+    .sg-item { border: 1px solid rgba(148,163,184,.25); border-radius: 12px; padding: 12px; margin-top: 10px; background: rgba(2,6,23,.6); }
+    .sg-item-meta { display: flex; justify-content: space-between; gap: 8px; font-size: .82rem; color: #94a3b8; margin-bottom: 6px; }
+    .sg-item-meta strong { color: #7dd3fc; }
+    .sg-item-body { white-space: pre-wrap; word-break: break-word; line-height: 1.45; }
+    .sg-empty { color: #94a3b8; font-style: italic; margin-top: 10px; }
+  </style>
+</head>
+<body class="dark-hud">
+  <header class="hud-top">
+    <nav class="top-actions">
+      <a class="btn btn-ghost" href="chat.html">💬 Chat</a>
+      <a class="btn btn-ghost" href="/#/home" target="_top">← Hub</a>
+    </nav>
+  </header>
+
+  <main class="sg-shell">
+    <section class="sg-card" aria-labelledby="sg-title">
+      <h1 id="sg-title">Suggestions</h1>
+      <p class="sg-sub">Got an idea for a new game, a feature, or a fix? Send it here. <span class="sg-lock">Private — only the owner (Blitz) can read these</span></p>
+      <form id="sg-form">
+        <label for="sg-text" class="sr-only">Your suggestion</label>
+        <textarea id="sg-text" maxlength="500" placeholder="I think DashBlox should add…" required></textarea>
+        <div class="sg-row">
+          <span class="sg-count" id="sg-count">0 / 500</span>
+          <button class="btn btn-play" id="sg-send" type="submit">Send suggestion 💡</button>
+        </div>
+        <div class="sg-status" id="sg-status" role="status" aria-live="polite"></div>
+      </form>
+    </section>
+
+    <section class="sg-card" id="sg-inbox" aria-labelledby="sg-inbox-title" hidden>
+      <div class="sg-row" style="margin-top:0">
+        <h2 id="sg-inbox-title">Suggestion Inbox <span class="sg-count" id="sg-inbox-count"></span></h2>
+        <button class="btn btn-sm" id="sg-refresh" type="button">🔄 Refresh</button>
+      </div>
+      <p class="sg-sub">Only you can see this list.</p>
+      <div id="sg-list"></div>
+    </section>
+  </main>
+
+  <script type="module" src="js/suggestions/main.js?v=20261126004634"></script>
+</body>
+</html>

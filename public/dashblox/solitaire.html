@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <title>Solo Stacker Cards — DashBlox</title>
+  <meta name="description" content="Play classic Klondike Solitaire in DashBlox! Draw 1 or Draw 3, undo, hints, auto-complete, and earn DashBitz.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@600;700&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/common.css?v=20261124153429">
+  <link rel="stylesheet" href="css/game.css?v=20261124153429">
+  <style>
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      padding: 78px 12px 24px;
+      box-sizing: border-box;
+      background: radial-gradient(circle at top, #064e3b 0%, #052e2b 45%, #030712 100%);
+      color: #f8fafc;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+    .sol-shell {
+      max-width: 920px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .sol-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      border-radius: 16px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(52, 211, 153, 0.28);
+    }
+    .sol-toolbar-left, .sol-toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .sol-board {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding: 16px;
+      border-radius: 22px;
+      background: rgba(6, 78, 59, 0.35);
+      border: 1.5px solid rgba(52, 211, 153, 0.28);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 24px 60px rgba(0,0,0,0.55);
+      user-select: none;
+    }
+    .sol-top-row {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 10px;
+      align-items: start;
+    }
+    .sol-tableau {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 10px;
+      min-height: 360px;
+      align-items: start;
+    }
+    .sol-pile {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 5 / 7;
+      border-radius: 10px;
+      border: 2px dashed rgba(255, 255, 255, 0.2);
+      background: rgba(0, 0, 0, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255, 255, 255, 0.32);
+      font-size: 1.4rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sol-pile.col-pile {
+      aspect-ratio: auto;
+      min-height: 120px;
+      border-style: solid;
+      border-color: rgba(255, 255, 255, 0.08);
+      background: rgba(0, 0, 0, 0.14);
+      display: block;
+    }
+    .sol-pile.hint-target {
+      box-shadow: 0 0 0 3px #facc15, 0 0 18px rgba(250, 204, 21, 0.6);
+    }
+    .sol-card {
+      position: absolute;
+      left: 0;
+      right: 0;
+      width: 100%;
+      aspect-ratio: 5 / 7;
+      border-radius: 10px;
+      background: linear-gradient(160deg, #ffffff 0%, #f1f5f9 100%);
+      border: 1.5px solid #cbd5e1;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.42);
+      color: #0f172a;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 5px 6px;
+      box-sizing: border-box;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .sol-card.red { color: #dc2626; }
+    .sol-card.face-down {
+      background: repeating-linear-gradient(135deg, #1d4ed8, #1d4ed8 8px, #1e40af 8px, #1e40af 16px);
+      border-color: #93c5fd;
+      cursor: default;
+    }
+    .sol-card.face-down * { visibility: hidden; }
+    .sol-card.selected {
+      transform: translateY(-4px);
+      box-shadow: 0 0 0 3px #22d3ee, 0 10px 24px rgba(34, 211, 238, 0.45);
+      z-index: 40 !important;
+    }
+    .sol-card.hint-src {
+      box-shadow: 0 0 0 3px #facc15, 0 0 20px rgba(250, 204, 21, 0.7);
+    }
+    .sol-card-corner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800;
+      font-size: clamp(0.72rem, 1.5vw, 1rem);
+      align-self: flex-start;
+    }
+    .sol-card-corner.bottom {
+      align-self: flex-end;
+      transform: rotate(180deg);
+    }
+    .sol-card-center {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-size: clamp(1.3rem, 3vw, 2.1rem);
+      pointer-events: none;
+    }
+    .sol-overlay {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(3, 7, 18, 0.84);
+      backdrop-filter: blur(8px);
+      z-index: 50;
+      padding: 16px;
+    }
+    .sol-overlay[hidden] { display: none; }
+    .sol-win-card {
+      max-width: 380px;
+      width: 100%;
+      padding: 28px 24px;
+      border-radius: 22px;
+      text-align: center;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1.5px solid rgba(52, 211, 153, 0.5);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+    }
+    @media (max-width: 640px) {
+      .sol-board { padding: 10px; gap: 10px; }
+      .sol-top-row, .sol-tableau { gap: 5px; }
+      .sol-card { padding: 3px 4px; border-radius: 7px; }
+    }
+  </style>
+  <script type="importmap">
+  { "imports": { "three": "./js/vendor/three.module.js" } }
+  </script>
+</head>
+<body>
+  <h1 class="sr-only">Klondike Solitaire — DashBlox</h1>
+
+  <header class="hud-top">
+    <div class="glass player-card">
+      <div>
+        <div style="font-weight:700; color:#6ee7b7;">SCORE: <span id="hud-score">0</span></div>
+        <div style="font-size:.82rem; color:#cbd5e1;">Moves: <strong id="hud-moves">0</strong> • <span id="hud-coins" style="color:#fde047;">+0 DB</span></div>
+      </div>
+    </div>
+    <div class="glass timer-card">
+      <div class="label">SOLITAIRE</div>
+      <div class="timer" id="hud-time">0:00</div>
+    </div>
+    <nav class="top-actions">
+      <button class="btn icon" id="btn-mute" title="Mute">🔊</button>
+      <details class="db-switcher">
+        <summary class="btn db-switch-btn" title="Switch Game">⚡ <span>Switch</span></summary>
+        <div class="db-switch-menu" role="menu">
+          <div class="db-switch-head">Quick Switch</div>
+          <a class="db-switch-item" href="play.html" role="menuitem">🧱 Obby &amp; Build</a>
+          <a class="db-switch-item" href="brawl.html" role="menuitem">👾 Monster Brawl</a>
+          <a class="db-switch-item" href="runner.html" role="menuitem">⚡ Neon Runner</a>
+          <a class="db-switch-item" href="skate.html" role="menuitem">🛹 Neon Skate</a>
+          <a class="db-switch-item" href="drive.html" role="menuitem">🚗 Neon Drive</a>
+          <a class="db-switch-item" href="uno.html" role="menuitem">🃏 Dash UNO</a>
+          <a class="db-switch-item db-switch-all" href="/#/home" target="_top" role="menuitem">🌍 All 31 Worlds →</a>
+        </div>
+      </details>
+      <script src="js/core/switcher.js?v=20261124153429"></script>
+      <button class="btn danger" id="btn-leave" title="Back to Hub">← Hub</button>
+    </nav>
+  </header>
+
+  <main class="sol-shell">
+    <div class="sol-toolbar glass">
+      <div class="sol-toolbar-left">
+        <button class="btn btn-play" id="btn-new-deal" type="button">🃏 New Deal</button>
+        <button class="btn" id="btn-draw-mode" type="button">Draw: 1 Card</button>
+        <button class="btn" id="btn-undo" type="button" disabled>↩️ Undo</button>
+        <button class="btn" id="btn-hint" type="button">💡 Hint</button>
+      </div>
+      <div class="sol-toolbar-right">
+        <button class="btn btn-daily" id="btn-autocomplete" type="button" hidden>✨ Auto-Complete</button>
+        <span id="sol-status" style="font-size:.85rem;color:#cbd5e1;">Click or double-click cards to move</span>
+      </div>
+    </div>
+
+    <section class="sol-board" aria-label="Solitaire Table">
+      <div class="sol-top-row" id="sol-top-row"></div>
+      <div class="sol-tableau" id="sol-tableau"></div>
+    </section>
+  </main>
+
+  <div class="sol-overlay" id="win-overlay" hidden>
+    <div class="sol-win-card">
+      <div style="font-size:3rem;margin-bottom:6px;">🏆</div>
+      <h2 style="color:#6ee7b7;margin:0 0 8px;">SOLITAIRE VICTORY!</h2>
+      <p id="win-summary" style="color:#cbd5e1;margin:0 0 18px;"></p>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <button class="btn btn-play" id="btn-win-new" type="button">🃏 Play Another Deal</button>
+        <button class="btn" id="btn-win-home" type="button">🏠 Back to Hub</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/solitaire/main.js?v=20261124153429"></script>
+  <script type="module" src="./js/core/shell.js"></script>
+</body>
+</html>

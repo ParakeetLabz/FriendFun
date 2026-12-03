@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <title>Steal a Planet — DashBlox</title>
+  <meta name="description" content="Buy cosmic planets, steal from rival bases, lock your laser shield, and earn DashBitz.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@600;700&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/common.css?v=20261124153429">
+  <link rel="stylesheet" href="css/game.css?v=20261124153429">
+  <link rel="modulepreload" href="./js/vendor/three.module.js">
+  <style>
+    .planet-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: rgba(168,85,247,.22); border: 1px solid rgba(192,132,252,.45); font-weight: 700; color: #e9d5ff; }
+    .prompt-pill { position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%); padding: 10px 20px; border-radius: 999px; background: rgba(15,23,42,.88); border: 2px solid #38bdf8; color: #f8fafc; font-weight: 700; font-size: 1rem; z-index: 20; box-shadow: 0 8px 24px rgba(0,0,0,.45); cursor: pointer; max-width: calc(100vw - 24px); text-align: center; }
+    .planet-bar { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 24px); gap: 8px 12px; padding: 8px 16px; font-size: .86rem; color: #e2e8f0; z-index: 15; align-items: center; }
+    .status-chip { padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.1); font-weight: 700; }
+    tr.me td { color: #4ade80; font-weight: 700; }
+  </style>
+  <script type="importmap">
+  { "imports": { "three": "./js/vendor/three.module.js" } }
+  </script>
+</head>
+<body>
+  <h1 class="sr-only">Steal a Planet — DashBlox</h1>
+  <canvas id="game-canvas" tabindex="0"></canvas>
+
+  <div id="loading" class="loading">
+    <div class="loading-logo"><span class="cube"></span>Steal a Planet</div>
+    <div class="loading-bar"><div></div></div>
+    <p>Aligning cosmic orbits…</p>
+  </div>
+
+  <header class="hud-top">
+    <div class="glass player-card">
+      <div>
+        <div class="planet-pill">🪐 <span id="hud-cash">$50</span></div>
+        <div style="font-size:.82rem; color:#cbd5e1; margin-top:4px;"><span id="hud-rate">$0/s</span> • Steals: <strong id="hud-steals">0</strong></div>
+      </div>
+    </div>
+    <div class="glass timer-card">
+      <div class="label">COSMIC ARENA</div>
+      <div class="timer" id="carry-pill" style="font-size:1.1rem;">Hands Free</div>
+    </div>
+    <nav class="top-actions">
+      <button class="btn icon" id="btn-mute" title="Mute">🔊</button>
+      <details class="db-switcher">
+        <summary class="btn db-switch-btn" title="Switch Game">⚡ <span>Switch</span></summary>
+        <div class="db-switch-menu" role="menu">
+          <div class="db-switch-head">Quick Switch</div>
+          <a class="db-switch-item" href="play.html" role="menuitem">🧱 Obby &amp; Build</a>
+          <a class="db-switch-item" href="brawl.html" role="menuitem">👾 Monster Brawl</a>
+          <a class="db-switch-item" href="runner.html" role="menuitem">⚡ Neon Runner</a>
+          <a class="db-switch-item" href="skate.html" role="menuitem">🛹 Neon Skate</a>
+          <a class="db-switch-item" href="drive.html" role="menuitem">🚗 Neon Drive</a>
+          <a class="db-switch-item" href="uno.html" role="menuitem">🃏 Dash UNO</a>
+          <a class="db-switch-item db-switch-all" href="/#/home" target="_top" role="menuitem">🌍 All 31 Worlds →</a>
+        </div>
+      </details>
+      <script src="js/core/switcher.js?v=20261124153429"></script>
+      <button class="btn danger" id="btn-leave" title="Back to hub">← Hub</button>
+    </nav>
+  </header>
+
+  <aside class="glass leaderboard">
+    <h2>Planet Bases</h2>
+    <table>
+      <thead><tr><th>Player</th><th>Planets</th><th>Cash</th></tr></thead>
+      <tbody id="lb-body"></tbody>
+    </table>
+  </aside>
+
+  <div id="banner" class="banner"></div>
+  <div id="prompt-pill" class="prompt-pill" hidden>[E] Interact</div>
+
+  <div class="glass planet-bar">
+    <span class="status-chip" id="shield-pill">Shield Ready (Pad)</span>
+    <span><strong>E</strong>: Buy / Steal / Sell Planet • <strong>LMB / F</strong>: Cosmic Bat (stop thieves!) • Step on <strong>Cyan Pad</strong> to Lock Base</span>
+  </div>
+
+  <script type="module" src="js/planet/main.js?v=20261124153429"></script>
+  <script type="module" src="./js/core/shell.js"></script>
+</body>
+</html>

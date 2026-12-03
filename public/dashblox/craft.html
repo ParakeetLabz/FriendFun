@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Element Fusion: Infinite Craft — DashBlox</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <meta name="description" content="Combine Water, Fire, Wind & Earth infinitely! Drag elements together on the crafting board to unlock hundreds of discoveries!">
+  <link rel="stylesheet" href="css/common.css?v=202611301950">
+  <link rel="stylesheet" href="css/game.css?v=202611301950">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./js/vendor/three.module.js"
+      }
+    }
+  </script>
+  <style>
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #0b1120;
+      color: #f8fafc;
+      user-select: none;
+    }
+    .craft-layout {
+      position: fixed;
+      inset: 0;
+      padding-top: calc(68px + env(safe-area-inset-top, 0px));
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      height: 100dvh;
+      box-sizing: border-box;
+    }
+    .craft-board {
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.08), transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(168, 85, 247, 0.08), transparent 45%),
+        #0b1120;
+      background-image: radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    .craft-sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px;
+      background: rgba(13, 20, 41, 0.94);
+      border-left: 1px solid rgba(148, 163, 184, 0.22);
+      min-height: 0;
+    }
+    .craft-search {
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(15, 23, 42, 0.9);
+      color: #f8fafc;
+      font-size: 0.85rem;
+      box-sizing: border-box;
+    }
+    .craft-inv {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-content: flex-start;
+      gap: 7px;
+      padding-right: 4px;
+    }
+    .craft-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1.5px solid rgba(148, 163, 184, 0.32);
+      color: #f8fafc;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: grab;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+    .craft-chip:hover {
+      border-color: #38bdf8;
+      transform: translateY(-1px);
+    }
+    .craft-chip.on-board {
+      position: absolute;
+      z-index: 5;
+      touch-action: none;
+    }
+    .craft-chip.dragging {
+      z-index: 20;
+      cursor: grabbing;
+      border-color: #fde047;
+      transform: scale(1.06);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+    }
+    .craft-chip.is-new {
+      border-color: #fde047;
+      animation: craftPop 0.28s ease-out;
+    }
+    @keyframes craftPop {
+      from { transform: scale(0.65); }
+      to { transform: scale(1); }
+    }
+    .craft-board-actions {
+      position: absolute;
+      left: 14px;
+      bottom: 14px;
+      z-index: 10;
+      display: flex;
+      gap: 8px;
+    }
+    .craft-toast {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(250, 204, 21, 0.6);
+      color: #fde047;
+      font-size: 0.82rem;
+      font-weight: 800;
+      pointer-events: none;
+    }
+    @media (max-width: 720px) {
+      .craft-layout { grid-template-columns: 1fr; grid-template-rows: 1fr 220px; }
+      .craft-sidebar { border-left: none; border-top: 1px solid rgba(148, 163, 184, 0.22); }
+    }
+  </style>
+</head>
+<body class="dark-hud" data-controls="Click or drag elements onto the board. Drag two elements together to combine!">
+  <h1 class="sr-only">Element Fusion: Infinite Craft — DashBlox</h1>
+
+  <header class="hud-top">
+    <div class="glass player-card">
+      <div>
+        <div style="font-family:var(--font-mono);font-weight:700;color:#38bdf8;font-size:.92rem;" id="hud-discoveries">4 DISCOVERIES</div>
+        <div style="font-size:.75rem;color:#cbd5e1;"><span id="hud-db" style="color:#4ade80;">+0 DB</span> • Infinite Craft</div>
+      </div>
+    </div>
+    <div class="glass timer-card">
+      <div class="label">ELEMENT FUSION</div>
+      <div class="timer" id="hud-last">💧 + 🔥</div>
+    </div>
+    <nav class="top-actions">
+      <button class="btn icon" id="btn-mute" type="button" title="Mute (M)" aria-label="Toggle mute">🔊</button>
+      <a class="btn danger" id="btn-leave" href="/#/home" target="_top">← Hub</a>
+    </nav>
+  </header>
+
+  <main class="craft-layout">
+    <section class="craft-board" id="craft-board" aria-label="Infinite Craft workspace">
+      <div class="craft-toast" id="craft-toast" hidden></div>
+      <div class="craft-board-actions">
+        <button class="btn btn-ghost btn-sm" id="btn-clear" type="button">🧹 Clear Board</button>
+        <button class="btn btn-ghost btn-sm" id="btn-reset" type="button">↺ Reset Save</button>
+      </div>
+    </section>
+
+    <aside class="craft-sidebar" aria-label="Discovered Elements">
+      <input id="craft-search" class="craft-search" type="search" placeholder="Search discoveries…">
+      <div class="craft-inv" id="craft-inv"></div>
+    </aside>
+  </main>
+
+  <script type="module" src="js/craft/main.js?v=202611301950"></script>
+  <script type="module" src="./js/core/shell.js"></script>
+</body>
+</html>

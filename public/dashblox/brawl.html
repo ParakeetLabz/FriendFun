@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Monster Brawl — DashBlox</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <meta name="description" content="Blooket-style Monster Brawl in DashBlox! Survive monster swarms, answer quick quizzes to level up, and earn DashBitz.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@600;700&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/game.css?v=20261123010128">
+  <style>
+    body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 76px 8px 12px; box-sizing: border-box; background: radial-gradient(circle at top, #3b0764, #070b19); overflow: hidden; }
+    .brawl-wrap { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 96vw; }
+    #brawl-canvas { width: min(94vw, 800px); max-height: calc(100dvh - 130px); height: auto; aspect-ratio: 800 / 540; border-radius: 18px; border: 2px solid rgba(168,85,247,.55); box-shadow: 0 22px 60px rgba(0,0,0,.85); background: #070b19; touch-action: none; }
+    .xp-bar { width: min(94vw, 800px); height: 11px; background: rgba(6,10,22,.85); border: 1px solid rgba(255,255,255,.22); border-radius: 999px; overflow: hidden; }
+    #xp-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #00b4ff, #a855f7, #22c55e); transition: width .12s; }
+    .brawl-overlay { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(5,8,20,.84); backdrop-filter: blur(8px); text-align: center; padding: 80px 16px 16px; z-index: 25; overflow-y: auto; }
+    .brawl-overlay[hidden] { display: none; }
+    .brawl-card { position: relative; overflow: hidden; background: rgba(15,23,42,.94); border: 1.5px solid rgba(168, 85, 247, 0.45); box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 22px 54px rgba(0,0,0,0.65); border-radius: 22px; color: var(--hud-text); max-width: 490px; width: 100%; padding: 26px 24px; }
+    .brawl-card::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 4px; background: linear-gradient(90deg, #a855f7, #00b4ff, #22c55e); }
+    .q-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+    .up-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 12px; margin-top: 14px; }
+    .up-card { background: rgba(13,20,41,.92); border: 1.5px solid rgba(168,85,247,.5); box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 4px 0 rgba(0,0,0,0.45); border-radius: 16px; padding: 16px 14px; color: #fff; font-family: var(--font-display); cursor: pointer; display: flex; flex-direction: column; gap: 6px; align-items: center; transition: transform .15s cubic-bezier(.22,1,.36,1), border-color .15s, box-shadow .15s; }
+    .up-card:hover { transform: translateY(-3px); border-color: #facc15; box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 6px 0 rgba(0,0,0,0.5), 0 14px 26px rgba(0,0,0,0.45); }
+    @media (max-width: 520px) { .q-grid { grid-template-columns: 1fr; } .brawl-card { padding: 18px; } }
+  </style>
+  <script type="importmap">
+  { "imports": { "three": "./js/vendor/three.module.js" } }
+  </script>
+</head>
+<body class="dark-hud">
+  <h1 class="sr-only">Monster Brawl — DashBlox</h1>
+
+  <header class="hud-top">
+    <div class="glass player-card">
+      <div>
+        <div style="font-weight:700; color:#4ade80;" id="hud-hp">100/100 HP</div>
+        <div style="font-size:.82rem; color:#cbd5e1;"><strong id="hud-lvl">Lv.1</strong> • <span id="hud-kills">0 Defeated</span> • <span id="hud-coins" style="color:#fde047;">+0 DB</span></div>
+      </div>
+    </div>
+    <div class="glass timer-card">
+      <div class="label">SURVIVAL</div>
+      <div class="timer" id="hud-time">0s</div>
+    </div>
+    <nav class="top-actions">
+      <button class="btn icon" id="btn-pause" type="button" title="Pause (P / Esc)" aria-label="Pause game">⏸️</button>
+      <button class="btn icon" id="btn-mute" type="button" title="Mute (M)" aria-label="Toggle mute">🔊</button>
+      <details class="db-switcher">
+        <summary class="btn db-switch-btn" title="Switch Game">⚡ <span>Switch</span></summary>
+        <div class="db-switch-menu" role="menu">
+          <div class="db-switch-head">Quick Switch</div>
+          <a class="db-switch-item" href="play.html" role="menuitem">🧱 Obby &amp; Build</a>
+          <a class="db-switch-item" href="brawl.html" role="menuitem">👾 Monster Brawl</a>
+          <a class="db-switch-item" href="runner.html" role="menuitem">⚡ Neon Runner</a>
+          <a class="db-switch-item" href="skate.html" role="menuitem">🛹 Neon Skate</a>
+          <a class="db-switch-item" href="drive.html" role="menuitem">🚗 Neon Drive</a>
+          <a class="db-switch-item" href="uno.html" role="menuitem">🃏 Dash UNO</a>
+          <a class="db-switch-item db-switch-all" href="/#/home" target="_top" role="menuitem">🌍 All 31 Worlds →</a>
+        </div>
+      </details>
+      <script src="js/core/switcher.js?v=20261124153429"></script>
+      <button class="btn danger" id="btn-leave" type="button" title="Back to hub">← Hub</button>
+    </nav>
+  </header>
+
+  <main class="brawl-wrap">
+    <div class="xp-bar"><div id="xp-fill"></div></div>
+    <canvas id="brawl-canvas"></canvas>
+
+    <div class="brawl-overlay" id="start-overlay">
+      <div class="glass brawl-card">
+        <h2 style="color:#c084fc; font-size:2rem; margin-bottom:8px;">👾 MONSTER BRAWL</h2>
+        <p style="color:#cbd5e1; margin-bottom:10px;">Dodge monster swarms, collect XP gems, and <strong>answer quick quiz questions</strong> to unlock OP abilities and earn <strong>DashBitz</strong>!</p>
+        <p style="font-size:.82rem; color:#94a3b8; margin:0 0 16px;"><strong>WASD / Arrows</strong> Move • <strong>Space / Click</strong> Shoot • <strong>Shift</strong> Dash</p>
+        <button class="btn btn-play" id="btn-start" type="button" style="width:100%;">▶ Start Brawl</button>
+      </div>
+    </div>
+
+    <div class="brawl-overlay" id="quiz-modal" hidden>
+      <div class="glass brawl-card">
+        <div style="color:#38bdf8; font-weight:700; font-size:.85rem;">LEVEL UP QUIZ!</div>
+        <h2 id="q-prompt" style="margin:8px 0;">2 + 2 = ?</h2>
+        <div class="q-grid" id="q-choices"></div>
+      </div>
+    </div>
+
+    <div class="brawl-overlay" id="upgrade-modal" hidden>
+      <div class="glass brawl-card">
+        <h2 id="up-title">Choose an Upgrade!</h2>
+        <div class="up-grid" id="up-choices"></div>
+      </div>
+    </div>
+
+    <div class="brawl-overlay" id="pause-overlay" hidden>
+      <div class="glass brawl-card">
+        <h2 style="color:#38bdf8; margin-bottom:8px;">PAUSED</h2>
+        <p style="color:#cbd5e1; margin-bottom:18px;">Catch your breath before the next monster wave.</p>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <button class="btn btn-play" id="btn-resume" type="button">▶ Resume Brawl</button>
+          <button class="btn" id="btn-pause-retry" type="button">🔁 Restart</button>
+          <button class="btn danger" id="btn-pause-home" type="button">🏠 Back to Hub</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="brawl-overlay" id="gameover-overlay" hidden>
+      <div class="glass brawl-card">
+        <h2 style="color:#f43f5e; margin-bottom:8px;">DEFEATED!</h2>
+        <p id="go-stats" style="color:#cbd5e1; margin-bottom:18px;"></p>
+        <div style="display:flex; gap:10px; justify-content:center;">
+          <button class="btn btn-play" id="btn-retry" type="button">🔁 Brawl Again</button>
+          <button class="btn" id="btn-go-home" type="button">🏠 Back to Hub</button>
+        </div>
+      </div>
+    </div>
+
+    <div style="font-size:.84rem; color:#94a3b8;">
+      <strong>WASD / Arrows / Touch</strong>: Move • Weapons auto-fire! • <strong>P / Esc</strong>: Pause • <strong>M</strong>: Mute
+    </div>
+  </main>
+
+  <script type="module" src="js/brawl/main.js?v=20261123010128"></script>
+  <script type="module" src="./js/core/shell.js"></script>
+</body>
+</html>

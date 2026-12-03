@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <title>Giant Labyrinth Obby — DashBlox</title>
+  <meta name="description" content="Explore a massive 3D Labyrinth Obby in DashBlox! Dodge traps, collect Relic Keys, race friends, and find the Grand Exit Portal.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@600;700&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/common.css?v=20261124153429">
+  <link rel="stylesheet" href="css/game.css?v=20261124153429">
+  <link rel="modulepreload" href="./js/vendor/three.module.js">
+  <style>
+    .minimap-card { position: fixed; bottom: 16px; left: 16px; padding: 10px; z-index: 14; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .minimap-title { font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #7dd3fc; }
+    #maze-minimap { width: 160px; height: 160px; border-radius: 10px; background: rgba(2,6,23,.88); border: 1px solid rgba(56,189,248,.35); display: block; }
+    .lab-hint { position: fixed; bottom: 16px; right: 16px; padding: 8px 14px; font-size: .8rem; color: #cbd5e1; z-index: 14; }
+    .lab-modal { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(5,8,20,.82); backdrop-filter: blur(8px); z-index: 35; padding: 20px; text-align: center; }
+    .lab-modal[hidden] { display: none; }
+    .lab-card { max-width: 420px; width: 100%; padding: 28px 24px; border-radius: 22px; }
+    .lab-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0 20px; }
+    .lab-stat { background: rgba(15,23,42,.75); border: 1px solid rgba(255,255,255,.14); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 2px; }
+    .lab-stat span { font-size: .72rem; text-transform: uppercase; color: #94a3b8; }
+    .lab-stat strong { font-size: 1.2rem; color: #f8fafc; }
+    @media (pointer: coarse), (max-width: 780px) {
+      .minimap-card { top: 82px; bottom: auto; left: 10px; padding: 6px; }
+      #maze-minimap { width: 112px; height: 112px; }
+      .lab-hint { display: none; }
+    }
+  </style>
+  <script type="importmap">
+  { "imports": { "three": "./js/vendor/three.module.js" } }
+  </script>
+</head>
+<body class="dark-hud">
+  <h1 class="sr-only">Giant Labyrinth Obby — DashBlox</h1>
+  <canvas id="game-canvas" tabindex="0"></canvas>
+
+  <div id="loading" class="loading">
+    <div class="loading-logo"><span class="cube"></span>Labyrinth Obby</div>
+    <div class="loading-bar"><div></div></div>
+    <p>Generating 27×27 Labyrinth…</p>
+  </div>
+
+  <header class="hud-top">
+    <div class="glass player-card">
+      <div>
+        <div style="font-weight:700; color:#38bdf8;" id="hud-name">Player</div>
+        <div style="font-size:.82rem; color:#cbd5e1;">
+          <span id="hud-coins" style="color:#fde047;">0 DB</span> •
+          🔑 <strong id="hud-keys">0 / 10 (3 req)</strong> •
+          <span id="hud-online">🟢 1</span>
+        </div>
+      </div>
+    </div>
+    <div class="glass timer-card">
+      <div class="label">CHECKPOINT <span id="hud-stage">1</span> / 6</div>
+      <div class="timer" id="hud-timer">0:00.0</div>
+    </div>
+    <nav class="top-actions">
+      <button class="btn" id="btn-copy-invite" title="Copy room invite link" type="button">🔗 <span>Invite</span></button>
+      <button class="btn icon" id="btn-respawn" title="Respawn at Checkpoint (R)" type="button">↺</button>
+      <button class="btn icon" id="btn-mute" title="Mute (M)" type="button">🔊</button>
+      <details class="db-switcher">
+        <summary class="btn db-switch-btn" title="Switch Game">⚡ <span>Switch</span></summary>
+        <div class="db-switch-menu" role="menu">
+          <div class="db-switch-head">Quick Switch</div>
+          <a class="db-switch-item" href="play.html" role="menuitem">🧱 Obby &amp; Build</a>
+          <a class="db-switch-item" href="brawl.html" role="menuitem">👾 Monster Brawl</a>
+          <a class="db-switch-item" href="runner.html" role="menuitem">⚡ Neon Runner</a>
+          <a class="db-switch-item" href="skate.html" role="menuitem">🛹 Neon Skate</a>
+          <a class="db-switch-item" href="drive.html" role="menuitem">🚗 Neon Drive</a>
+          <a class="db-switch-item" href="uno.html" role="menuitem">🃏 Dash UNO</a>
+          <a class="db-switch-item db-switch-all" href="/#/home" target="_top" role="menuitem">🌍 All 31 Worlds →</a>
+        </div>
+      </details>
+      <script src="js/core/switcher.js?v=20261124153429"></script>
+      <button class="btn danger" id="btn-leave" title="Back to hub" type="button">← Hub</button>
+    </nav>
+  </header>
+
+  <aside class="glass minimap-card" aria-label="Labyrinth Minimap">
+    <div class="minimap-title">🗺️ Minimap</div>
+    <canvas id="maze-minimap" width="160" height="160"></canvas>
+  </aside>
+
+  <div id="banner" class="banner"></div>
+
+  <div class="glass lab-hint">
+    <strong>WASD</strong> Move • <strong>Space</strong> Jump • <strong>R</strong> Respawn • <strong>M</strong> Mute • <strong>F9</strong> Quality<br>
+    ⚠️ Watch for <strong>Crumbling Tiles, Illusion Walls, Warp Portals &amp; 3-Key Exit Lock</strong>!
+  </div>
+
+  <div class="lab-modal" id="win-overlay" hidden>
+    <div class="glass lab-card">
+      <h2 style="color:#4ade80; font-size:1.9rem; margin:0 0 6px;">🏛️ LABYRINTH ESCAPED!</h2>
+      <p style="color:#cbd5e1; margin:0;">You conquered the Giant Labyrinth and reached the Grand Exit Portal!</p>
+      <div class="lab-stats">
+        <div class="lab-stat"><span>Clear Time</span><strong id="win-time">0:00.0</strong></div>
+        <div class="lab-stat"><span>Relic Keys</span><strong id="win-keys">0</strong></div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <button class="btn btn-play" id="btn-replay" type="button">🔁 Run Again</button>
+        <button class="btn" id="btn-hub" type="button">🏠 Back to Hub</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/labyrinth/main.js?v=20261124153429"></script>
+  <script type="module" src="./js/core/shell.js"></script>
+</body>
+</html>

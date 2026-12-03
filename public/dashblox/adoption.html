@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <title>My Dog Adoption Center — DashBlox</title>
+  <meta name="description" content="Feed, wash, play with adorable 3D pups, upgrade your shelter, and adopt them into loving homes.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@600;700&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/common.css?v=20261124153429">
+  <link rel="stylesheet" href="css/game.css?v=20261124153429">
+  <link rel="modulepreload" href="./js/vendor/three.module.js">
+  <style>
+    .adopt-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: rgba(251,191,36,.22); border: 1px solid rgba(251,191,36,.5); font-weight: 700; color: #fde047; }
+    .prompt-pill { position: fixed; bottom: 82px; left: 50%; transform: translateX(-50%); padding: 10px 20px; border-radius: 999px; background: rgba(15,23,42,.88); border: 2px solid #fde047; color: #f8fafc; font-weight: 700; font-size: 1rem; z-index: 20; box-shadow: 0 8px 24px rgba(0,0,0,.45); max-width: calc(100vw - 24px); text-align: center; }
+    .care-actions { position: fixed; bottom: 132px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; z-index: 21; max-width: calc(100vw - 24px); }
+    .care-actions[hidden] { display: none; }
+    .care-actions .btn { padding: 8px 14px; font-size: .92rem; min-height: 40px; }
+    .care-actions .btn.care-highlight { box-shadow: 0 0 0 3px #fde047, 0 0 18px rgba(250, 204, 21, 0.55); border-color: #fde047; }
+    .adopt-bar { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); padding: 8px 18px; font-size: .88rem; color: #e2e8f0; z-index: 15; max-width: calc(100vw - 24px); text-align: center; }
+  </style>
+  <script type="importmap">
+  { "imports": { "three": "./js/vendor/three.module.js" } }
+  </script>
+</head>
+<body>
+  <h1 class="sr-only">My Dog Adoption Center — DashBlox</h1>
+  <canvas id="game-canvas" tabindex="0"></canvas>
+
+  <div id="loading" class="loading">
+    <div class="loading-logo"><span class="cube"></span>Dog Adoption Center</div>
+    <div class="loading-bar"><div></div></div>
+    <p>Waking up the puppies…</p>
+  </div>
+
+  <header class="hud-top">
+    <div class="glass player-card">
+      <div>
+        <div class="adopt-pill">🐾 <span id="hud-cash">$40</span></div>
+        <div style="font-size:.82rem; color:#cbd5e1; margin-top:4px;">Dogs Adopted: <strong id="hud-adopted">0</strong></div>
+      </div>
+    </div>
+    <div class="glass timer-card">
+      <div class="label">SHELTER TYCOON</div>
+      <div class="timer" style="font-size:1.1rem;">My Dog Adoption Center</div>
+      <div id="hud-online" style="font-size:.76rem; color:#4ade80; font-weight:700;">🟢 1 Online</div>
+    </div>
+    <nav class="top-actions">
+      <button class="btn icon" id="btn-mute" title="Mute">🔊</button>
+      <details class="db-switcher">
+        <summary class="btn db-switch-btn" title="Switch Game">⚡ <span>Switch</span></summary>
+        <div class="db-switch-menu" role="menu">
+          <div class="db-switch-head">Quick Switch</div>
+          <a class="db-switch-item" href="play.html" role="menuitem">🧱 Obby &amp; Build</a>
+          <a class="db-switch-item" href="brawl.html" role="menuitem">👾 Monster Brawl</a>
+          <a class="db-switch-item" href="runner.html" role="menuitem">⚡ Neon Runner</a>
+          <a class="db-switch-item" href="skate.html" role="menuitem">🛹 Neon Skate</a>
+          <a class="db-switch-item" href="drive.html" role="menuitem">🚗 Neon Drive</a>
+          <a class="db-switch-item" href="uno.html" role="menuitem">🃏 Dash UNO</a>
+          <a class="db-switch-item db-switch-all" href="/#/home" target="_top" role="menuitem">🌍 All 31 Worlds →</a>
+        </div>
+      </details>
+      <script src="js/core/switcher.js?v=20261124153429"></script>
+      <button class="btn danger" id="btn-leave" title="Back to hub">← Hub</button>
+    </nav>
+  </header>
+
+  <div id="banner" class="banner"></div>
+  <div id="care-actions" class="care-actions" hidden>
+    <button class="btn" id="btn-care-feed" type="button">🍖 Feed</button>
+    <button class="btn" id="btn-care-wash" type="button">🛁 Wash</button>
+    <button class="btn" id="btn-care-play" type="button">🎾 Play</button>
+    <button class="btn btn-play" id="btn-care-adopt" type="button" hidden>💖 Adopt Out</button>
+  </div>
+  <div id="prompt-pill" class="prompt-pill" hidden>[E] Care for Dog</div>
+
+  <div class="glass adopt-bar">
+    Match each pup's need: <strong>1</strong> Feed 🍖 • <strong>2</strong> Wash 🛁 • <strong>3</strong> Play 🎾 • At <strong>100%</strong>, press <strong>E</strong> within 12s to Adopt Out!
+  </div>
+
+  <script type="module" src="js/adoption/main.js?v=20261124153429"></script>
+  <script type="module" src="./js/core/shell.js"></script>
+</body>
+</html>

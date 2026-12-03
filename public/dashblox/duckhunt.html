@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <title>Quack Attack Arcade — DashBlox</title>
+  <meta name="description" content="Aim fast, shoot flying Mallards, Swift Ducks & Golden Ducks, and clear waves in Quack Attack Arcade on DashBlox!">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/common.css?v=20261126004634">
+  <link rel="stylesheet" href="css/game.css?v=20261126004634">
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #0f172a;
+      user-select: none;
+    }
+    #duck-canvas {
+      display: block;
+      width: 100vw;
+      height: 100dvh;
+      cursor: crosshair;
+      touch-action: none;
+    }
+    .dh-bottom {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 18px;
+      z-index: 14;
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: 95vw;
+    }
+    .dh-shells {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 700;
+      color: #fde047;
+    }
+    .dh-ducks-bar {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .dh-pip {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.25);
+      border: 1.5px solid rgba(255, 255, 255, 0.5);
+    }
+    .dh-pip.hit { background: #ef4444; border-color: #fca5a5; }
+    .dh-pip.miss { background: #475569; border-color: #64748b; }
+    .dh-banner {
+      position: fixed;
+      top: 96px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 16;
+      padding: 8px 20px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 2px solid #facc15;
+      color: #fef08a;
+      font-weight: 700;
+      font-size: 1.05rem;
+      pointer-events: none;
+    }
+    .dh-banner[hidden] { display: none; }
+  </style>
+</head>
+<body class="dark-hud">
+  <h1 class="sr-only">Quack Attack Arcade — DashBlox</h1>
+  <canvas id="duck-canvas"></canvas>
+
+  <header class="hud-top">
+    <div class="glass player-card">
+      <div>
+        <div style="font-weight:700; color:#38bdf8;" id="hud-name">Hunter</div>
+        <div style="font-size:.82rem; color:#cbd5e1;">
+          <span id="hud-coins" style="color:#fde047;">0 DB</span> •
+          🏆 Best <strong id="hud-best">0</strong>
+        </div>
+      </div>
+    </div>
+    <div class="glass timer-card">
+      <div class="label" id="hud-wave">WAVE 1</div>
+      <div class="timer" id="hud-score">0 pts</div>
+    </div>
+    <nav class="top-actions">
+      <button class="btn icon" id="btn-mute" title="Mute (M)" type="button">🔊</button>
+      <a class="btn danger" href="/#/home" target="_top">← Hub</a>
+    </nav>
+  </header>
+
+  <div class="dh-banner" id="dh-banner" hidden>WAVE 1 — READY!</div>
+
+  <section class="glass dh-bottom" aria-label="Ammo and Wave Progress">
+    <div class="dh-shells" id="dh-shells">🔫 🟠🟠🟠</div>
+    <div class="dh-ducks-bar" id="dh-ducks-bar"></div>
+    <div style="font-weight:700; font-size:.86rem; color:#bbf7d0;" id="hud-combo">Combo x1</div>
+  </section>
+
+  <div class="modal" id="dh-overlay" hidden>
+    <div class="glass modal-card">
+      <div class="trophy">🦆</div>
+      <h2 id="dh-over-title">Game Over!</h2>
+      <p id="dh-over-sub" style="color: var(--ink-soft); margin-bottom: 18px;">Great shooting, Hunter!</p>
+      <div class="modal-actions">
+        <button class="btn btn-play" id="btn-restart" type="button">▶ Play Again</button>
+        <a class="btn" href="/#/home" target="_top">🏠 Hub</a>
+      </div>
+    </div>
+  </div>
+
+  <script type="importmap">
+  { "imports": { "three": "./js/vendor/three.module.js" } }
+  </script>
+  <script type="module" src="./js/core/shell.js?v=20261126004634"></script>
+  <script type="module" src="js/duckhunt/main.js?v=20261126004634"></script>
+</body>
+</html>
