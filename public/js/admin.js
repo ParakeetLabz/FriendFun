@@ -183,6 +183,7 @@ export async function ownerPage(D, q = '') {
     <section class="admin-section owner-tools"><h3><span class="ic">${icons.bell}</span> Site Tools <span class="muted small">site-wide</span></h3>
       <div class="owner-grid">
         <span class="admin-inline"><input class="announce-text" placeholder="Broadcast announcement..." maxlength="200" style="min-width:220px"><button class="btn-primary announce-send">📢 Broadcast</button><button class="btn-secondary announce-clear">Clear</button></span>
+        ${me.name.toLowerCase() === 'fun' ? `<span class="admin-inline"><button class="btn-secondary backup-dl">💾 Download backup</button></span>` : ''}
         <span class="admin-inline"><button class="btn-secondary maint-toggle"><span class="ic">${icons.wrench}</span> Maintenance: OFF</button></span>
         <span class="admin-inline"><input class="version-input" placeholder="Version — e.g. 1.0" maxlength="16" style="min-width:140px" value="${esc(siteVersion)}"><button class="btn-primary version-save">Save version</button></span>
         <span class="admin-inline"><button class="btn-danger kick-all">Kick all players</button></span>
@@ -440,6 +441,23 @@ export async function ownerPage(D, q = '') {
         const r = await api('POST', '/api/admin/version', { version: v });
         toast('Version set to Beta ' + r.version + ' — it shows next to the logo');
       } catch (e) { toast(e.message, true); }
+    };
+    const backupBtn = app.querySelector('.backup-dl');
+    if (backupBtn) backupBtn.onclick = async () => {
+      backupBtn.disabled = true; backupBtn.textContent = '💾 Making backup...';
+      try {
+        const base = window.FT_API || '';
+        const r = await fetch(base + '/api/owner/backup', { headers: { Authorization: 'Bearer ' + (localStorage.getItem('ff_token') || '') } });
+        if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Backup failed');
+        const blob = await r.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'funtopia-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        toast('Backup downloaded (' + Math.round(blob.size / 1024) + ' KB) — keep it private, it has password hashes');
+      } catch (e) { toast(e.message, true); }
+      backupBtn.disabled = false; backupBtn.textContent = '💾 Download backup';
     };
     const announceBtn = app.querySelector('.announce-send');
     if (announceBtn) announceBtn.onclick = () => {

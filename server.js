@@ -2012,6 +2012,30 @@ app.delete('/api/friends/:name', auth, async (req, res) => {
   res.json({ ok: true });
 });
 
+// u174: owner backup — one JSON file with every table (sessions skipped:
+// they're just sign-in tokens). Top owner @fun only, because it includes
+// every player's password hash + salt.
+const BACKUP_TABLES = ['users', 'games', 'groups', 'notifications', 'dms', 'badges', 'ugc_items', 'families', 'family_messages'];
+app.get('/api/owner/backup', auth, async (req, res) => {
+  if (String(req.user.name).toLowerCase() !== 'fun') return res.status(403).json({ error: 'Only @fun can download a backup' });
+  const db = (typeof supabaseAdmin !== 'undefined' && supabaseAdmin) || supabase;
+  const out = { app: 'FunTopia', made: new Date().toISOString(), tables: {}, counts: {}, errors: {} };
+  for (const t of BACKUP_TABLES) {
+    const rows = [];
+    for (let from = 0; from < 200000; from += 1000) {
+      const { data, error } = await db.from(t).select('*').range(from, from + 999);
+      if (error) { out.errors[t] = error.message; break; }
+      rows.push(...(data || []));
+      if (!data || data.length < 1000) break;
+    }
+    out.tables[t] = rows; out.counts[t] = rows.length;
+  }
+  const day = new Date().toISOString().slice(0, 10);
+  res.set('Content-Disposition', `attachment; filename="funtopia-backup-${day}.json"`);
+  res.set('Cache-Control', 'no-store');
+  res.type('application/json').send(JSON.stringify(out));
+});
+
 app.get('/api/games', auth, async (req, res) => {
   const q = key(String(req.query.q || ''));
   const list = await discoverGames(q, req.get('host'));
