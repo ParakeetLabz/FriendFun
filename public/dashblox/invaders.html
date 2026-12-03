@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>StarBuster Armada — DashBlox</title>
+  <meta name="description" content="Arcade-authentic StarBuster Armada inside DashBlox: blast marching alien formations, defend destructible neon bunkers, defeat Boss Motherships, and earn DashBitz.">
+  <link rel="icon" href="icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/game.css">
+  <style>
+    html, body {
+      margin: 0;
+      width: 100%;
+      max-width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 0%, #111c3a 0%, #060917 65%, #03050d 100%);
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: calc(74px + env(safe-area-inset-top, 0px)) 8px calc(10px + env(safe-area-inset-bottom, 0px));
+      box-sizing: border-box;
+    }
+
+    .invaders-stage {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      max-width: 560px;
+      height: 100%;
+      min-height: 0;
+    }
+
+    .powerup-pills {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 24px;
+      width: 100%;
+      max-width: 540px;
+      pointer-events: none;
+    }
+    .pu-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(15, 23, 42, 0.88);
+      color: #f8fafc;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    }
+    .pu-pill.twin { border-color: rgba(56, 189, 248, 0.7); color: #7dd3fc; }
+    .pu-pill.rapid { border-color: rgba(251, 146, 60, 0.75); color: #fdba74; }
+    .pu-pill.pierce { border-color: rgba(232, 121, 249, 0.75); color: #f0abfc; }
+    .pu-pill.combo { border-color: rgba(250, 204, 21, 0.75); color: #fde047; }
+
+    .canvas-frame {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+    }
+
+    #invaders-canvas {
+      display: block;
+      width: auto;
+      height: auto;
+      max-width: min(96vw, 540px);
+      max-height: 100%;
+      aspect-ratio: 540 / 680;
+      border-radius: 18px;
+      border: 2px solid rgba(56, 189, 248, 0.45);
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.82), 0 0 34px rgba(56, 189, 248, 0.2);
+      background: #030712;
+      touch-action: none;
+    }
+
+    .invaders-hint {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      text-align: center;
+      padding: 0 8px;
+      line-height: 1.3;
+      flex-shrink: 0;
+    }
+    .invaders-hint strong {
+      color: #e2e8f0;
+    }
+
+    /* Overlays */
+    .invaders-overlay {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(4, 7, 18, 0.82);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      text-align: center;
+      padding: calc(76px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px));
+      z-index: 25;
+      overflow-y: auto;
+    }
+    .invaders-overlay[hidden] {
+      display: none;
+    }
+    .invaders-card {
+      position: relative;
+      overflow: hidden;
+      max-width: 390px;
+      width: 100%;
+      padding: 24px 22px;
+      border-radius: 22px;
+      background: rgba(13, 20, 41, 0.96);
+      border: 1.5px solid rgba(56, 189, 248, 0.42);
+      color: #f8fafc;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 24px 56px rgba(0, 0, 0, 0.7);
+    }
+    .invaders-card::before {
+      content: '';
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 4px;
+      background: linear-gradient(90deg, #4ade80, #38bdf8, #f472b6, #facc15);
+    }
+    .invaders-card h2 {
+      font-size: 1.85rem;
+      margin: 0 0 6px;
+      color: #38bdf8;
+      letter-spacing: 0.02em;
+    }
+    .invaders-card p {
+      color: #cbd5e1;
+      margin: 0 0 14px;
+      line-height: 1.45;
+      font-size: 0.9rem;
+    }
+
+    .legend-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin-bottom: 14px;
+      text-align: left;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 12px;
+      background: rgba(8, 13, 28, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+    .legend-pts {
+      margin-left: auto;
+      font-family: var(--font-mono);
+      color: #fde047;
+      font-size: 0.74rem;
+    }
+
+    .go-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .go-stat {
+      background: rgba(8, 13, 28, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .go-stat span {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #94a3b8;
+      font-weight: 700;
+    }
+    .go-stat strong {
+      font-family: var(--font-mono);
+      font-size: 1.15rem;
+      color: #f8fafc;
+    }
+    .go-stat.gold strong { color: #fde047; }
+    .go-stat.cyan strong { color: #38bdf8; }
+    .go-stat.green strong { color: #4ade80; }
+
+    .new-best-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 12px;
+      margin-bottom: 10px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #facc15, #f59e0b);
+      color: #1c1404;
+      font-family: var(--font-display);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .new-best-badge[hidden] {
+      display: none;
+    }
+
+    .card-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .card-actions .btn {
+      width: 100%;
+      min-height: 44px;
+    }
+
+    /* HUD compact tweaks */
+    .hud-score-main {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: #38bdf8;
+      font-size: 0.96rem;
+      line-height: 1.2;
+    }
+    .hud-score-sub {
+      font-size: 0.76rem;
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+    #hud-lives {
+      font-size: 1rem;
+      letter-spacing: 0.08em;
+      color: #4ade80;
+      -webkit-text-fill-color: #4ade80;
+      background: none;
+    }
+
+    @media (pointer: coarse) {
+      body {
+        padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px));
+      }
+      .invaders-hint {
+        display: none;
+      }
+      .invaders-overlay {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        background: rgba(4, 7, 18, 0.9);
+      }
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding-top: calc(64px + env(safe-area-inset-top, 0px));
+        padding-left: 6px;
+        padding-right: 6px;
+      }
+      .hud-score-main { font-size: 0.84rem; }
+      .hud-score-sub { font-size: 0.68rem; }
+      #hud-lives { font-size: 0.86rem; }
+      .invaders-card { padding: 18px 16px; }
+      .invaders-card h2 { font-size: 1.55rem; }
+    }
+  </style>
+</head>
+<body data-controls="Move: A / D or Left / Right (or touch drag / buttons). Fire: Space / Z / Up. Pause: P / Esc. Restart on Game Over: R. Mute: M.">
+  <h1 class="sr-only">StarBuster Armada — DashBlox</h1>
+
+  <header class="hud-top">
+    <div class="glass player-card">
+      <div>
+        <div class="hud-score-main">SCORE <span id="hud-score">0</span></div>
+        <div class="hud-score-sub">Best <strong id="hud-best">0</strong> • <span id="hud-coins" style="color:#fde047;">+0 DB</span></div>
+      </div>
+    </div>
+
+    <div class="glass timer-card">
+      <div class="label">WAVE <span id="hud-wave">1</span></div>
+      <div class="timer" id="hud-lives" aria-label="Lives remaining">▲▲▲</div>
+    </div>
+
+    <nav class="top-actions">
+      <button class="btn icon" id="btn-pause" type="button" title="Pause (P / Esc)" aria-label="Pause game">⏸️</button>
+      <button class="btn icon" id="btn-mute" type="button" title="Mute (M)" aria-label="Toggle audio">🔊</button>
+      <details class="db-switcher">
+        <summary class="btn db-switch-btn" title="Switch Game">⚡ <span>Switch</span></summary>
+        <div class="db-switch-menu" role="menu"></div>
+      </details>
+      <button class="btn danger" id="btn-leave" type="button" title="Back to Hub">← Hub</button>
+    </nav>
+  </header>
+
+  <main class="invaders-stage">
+    <div class="powerup-pills" id="powerup-pills" aria-live="polite"></div>
+
+    <div class="canvas-frame">
+      <canvas id="invaders-canvas" aria-label="Star Invaders game canvas"></canvas>
+    </div>
+
+    <div class="invaders-hint">
+      <strong>← / → / A / D</strong> Move • <strong>Space / Z</strong> Fire • <strong>P / Esc</strong> Pause • <strong>R</strong> Restart
+    </div>
+  </main>
+
+  <div class="invaders-overlay" id="start-overlay" role="dialog" aria-modal="true" aria-labelledby="start-title">
+    <div class="invaders-card">
+      <h2 id="start-title">STAR INVADERS</h2>
+      <p>Defend the neon bunkers from the marching alien armada. Snipe Mystery UFOs for power-ups and survive the <strong>Boss Mothership</strong> every 5th wave!</p>
+      <div class="legend-grid">
+        <div class="legend-item"><span class="legend-dot" style="background:#f472b6;"></span>Squid<span class="legend-pts">30 PT</span></div>
+        <div class="legend-item"><span class="legend-dot" style="background:#38bdf8;"></span>Crab<span class="legend-pts">20 PT</span></div>
+        <div class="legend-item"><span class="legend-dot" style="background:#4ade80;"></span>Octopus<span class="legend-pts">10 PT</span></div>
+        <div class="legend-item"><span class="legend-dot" style="background:#facc15;"></span>UFO Drop<span class="legend-pts">50–300</span></div>
+      </div>
+      <div class="card-actions">
+        <button class="btn btn-play" id="btn-start" type="button">▶ Launch Defense</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="invaders-overlay" id="pause-overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+    <div class="invaders-card">
+      <h2 id="pause-title">PAUSED</h2>
+      <p>Defense grid on standby. Alien fleet holding formation.</p>
+      <div class="card-actions">
+        <button class="btn btn-play" id="btn-resume" type="button">▶ Resume</button>
+        <button class="btn" id="btn-pause-retry" type="button">🔁 Restart Run</button>
+        <button class="btn danger" id="btn-pause-home" type="button">🏠 Back to Hub</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="invaders-overlay" id="gameover-overlay" role="dialog" aria-modal="true" aria-labelledby="go-title" hidden>
+    <div class="invaders-card">
+      <div class="new-best-badge" id="go-new-best" hidden>🏆 NEW HIGH SCORE!</div>
+      <h2 id="go-title" style="color:#f43f5e;">GAME OVER</h2>
+      <p id="go-reason">The alien armada breached the defense line.</p>
+      <div class="go-stats">
+        <div class="go-stat cyan"><span>Score</span><strong id="go-score-val">0</strong></div>
+        <div class="go-stat"><span>Best</span><strong id="go-best-val">0</strong></div>
+        <div class="go-stat"><span>Wave</span><strong id="go-wave-val">1</strong></div>
+        <div class="go-stat gold"><span>DashBitz</span><strong id="go-coins-val">+0</strong></div>
+        <div class="go-stat green" style="grid-column: span 2;"><span>XP Earned</span><strong id="go-xp-val">+0 XP</strong></div>
+      </div>
+      <div class="card-actions">
+        <button class="btn btn-play" id="btn-retry" type="button">🔁 Play Again (R)</button>
+        <button class="btn" id="btn-go-home" type="button">🏠 Back to Hub</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="importmap">
+  { "imports": { "three": "./js/vendor/three.module.js" } }
+  </script>
+  <script type="module" src="./js/core/shell.js"></script>
+  <script type="module" src="./js/invaders/main.js"></script>
+</body>
+</html>

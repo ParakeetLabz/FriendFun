@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <title>Play — DashBlox</title>
+  <meta name="description" content="Run, jump and build in DashBlox — a bright 3D block world with an obstacle course and a full build mode.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@600;700&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/common.css?v=20261124153429">
+  <link rel="stylesheet" href="css/game.css?v=20261124153429">
+  <link rel="modulepreload" href="./js/vendor/three.module.js">
+  <script type="importmap">
+  { "imports": { "three": "./js/vendor/three.module.js" } }
+  </script>
+</head>
+<body>
+  <h1 class="sr-only">DashBlox — Play</h1>
+  <canvas id="game-canvas"></canvas>
+
+  <div id="loading" class="loading">
+    <div class="loading-logo"><span class="cube"></span>DashBlox</div>
+    <div class="loading-bar"><div></div></div>
+    <p>Loading world…</p>
+  </div>
+
+  <header class="hud-top">
+    <div class="glass player-card">
+      <div class="avatar-dot" id="hud-avatar"></div>
+      <div>
+        <div class="player-name" id="hud-name">Player</div>
+        <div class="hp-wrap"><div class="hp-bar"><div id="hud-hp-fill"></div></div><span id="hud-hp-text">100/100</span></div>
+        <div class="coins"><span class="coin-icon"></span><span id="hud-coins">0</span><span id="hud-run" class="run"></span></div>
+      </div>
+    </div>
+    <div class="glass timer-card" id="timer-card">
+      <div class="label">Stage <span id="hud-stage">0</span> / <span id="hud-stage-max">5</span></div>
+      <div class="timer" id="hud-timer">0:00.0</div>
+    </div>
+    <nav class="top-actions">
+      <button class="btn admin-btn" id="btn-admin" title="Admin Panel" hidden>🛡️ Admin</button>
+      <button class="btn" id="btn-agents" title="AI Agents (G)">🤖 <span>Agents</span></button>
+      <button class="btn token-btn" id="btn-tokens-game" title="Use Wheel Tokens (T)">🪙 <span>Tokens</span></button>
+      <button class="btn" id="btn-build" title="Toggle Build Mode (B)">🔨 <span>Build</span></button>
+      <button class="btn icon" id="btn-reset" title="Respawn (R)">↺</button>
+      <button class="btn icon" id="btn-mute" title="Mute (M)">🔊</button>
+      <button class="btn icon" id="btn-help" title="Controls (H)">?</button>
+      <details class="db-switcher">
+        <summary class="btn db-switch-btn" title="Switch Game">⚡ <span>Switch</span></summary>
+        <div class="db-switch-menu" role="menu">
+          <div class="db-switch-head">Quick Switch</div>
+          <a class="db-switch-item" href="play.html" role="menuitem">🧱 Obby &amp; Build</a>
+          <a class="db-switch-item" href="brawl.html" role="menuitem">👾 Monster Brawl</a>
+          <a class="db-switch-item" href="runner.html" role="menuitem">⚡ Neon Runner</a>
+          <a class="db-switch-item" href="skate.html" role="menuitem">🛹 Neon Skate</a>
+          <a class="db-switch-item" href="drive.html" role="menuitem">🚗 Neon Drive</a>
+          <a class="db-switch-item" href="uno.html" role="menuitem">🃏 Dash UNO</a>
+          <a class="db-switch-item db-switch-all" href="home.html#discover" role="menuitem">🌍 All 31 Worlds →</a>
+        </div>
+      </details>
+      <script src="js/core/switcher.js?v=20261124153429"></script>
+      <button class="btn danger" id="btn-leave" title="Back to hub">← Hub</button>
+    </nav>
+  </header>
+
+  <aside class="glass leaderboard" id="leaderboard">
+    <h2>Players</h2>
+    <table>
+      <thead><tr><th>Name</th><th>DashBitz</th><th>Stage</th></tr></thead>
+      <tbody id="lb-body"></tbody>
+    </table>
+  </aside>
+
+  <section class="glass chat" id="chat">
+    <div class="chat-log" id="chat-log"></div>
+    <input id="chat-input" maxlength="120" autocomplete="off" placeholder="Press / to chat — try /help">
+  </section>
+
+  <section class="glass build-bar" id="build-bar" hidden>
+    <div class="bb-group">
+      <span class="bb-label">Tool</span>
+      <button class="chip active" data-tool="place" id="tool-place">➕ Place <kbd>1</kbd></button>
+      <button class="chip" data-tool="delete" id="tool-delete">🗑 Delete <kbd>2</kbd></button>
+      <button class="chip" data-tool="paint" id="tool-paint">🎨 Paint <kbd>3</kbd></button>
+    </div>
+    <div class="bb-group">
+      <span class="bb-label">Shape</span>
+      <button class="chip active" data-shape="box" id="shape-box">▢ Block</button>
+      <button class="chip" data-shape="sphere" id="shape-sphere">◯ Ball</button>
+      <button class="chip" data-shape="cylinder" id="shape-cylinder">⬭ Cylinder</button>
+      <button class="chip" data-shape="wedge" id="shape-wedge">◣ Wedge</button>
+    </div>
+    <div class="bb-group">
+      <span class="bb-label">Size</span>
+      <label>X<input type="number" id="size-x" min="1" max="40" value="4"></label>
+      <label>Y<input type="number" id="size-y" min="1" max="40" value="1"></label>
+      <label>Z<input type="number" id="size-z" min="1" max="40" value="2"></label>
+    </div>
+    <div class="bb-group">
+      <span class="bb-label">Color</span>
+      <div class="palette" id="palette"></div>
+    </div>
+    <div class="bb-group">
+      <button class="chip" id="btn-rotate">⟳ Rotate <kbd>R</kbd></button>
+      <button class="chip" id="btn-undo">↶ Undo <kbd>Ctrl+Z</kbd></button>
+      <button class="chip on" id="btn-sync-build" title="Broadcast all your placed blocks to everyone in the room">☁️ Sync to Room</button>
+      <button class="chip danger" id="btn-clear">Clear all</button>
+    </div>
+  </section>
+
+  <aside class="glass admin-panel" id="admin-panel" hidden>
+    <div class="ap-head"><strong>🛡️ Admin Mode</strong><button class="chip" id="ap-close" type="button">✕</button></div>
+    <div class="ap-grid">
+      <button class="chip" id="ap-fly" type="button">🕊️ Fly: OFF</button>
+      <button class="chip" id="ap-god" type="button">🛡️ God: OFF</button>
+      <button class="chip" id="ap-speed" type="button">⚡ Speed: OFF</button>
+      <button class="chip" id="ap-jump" type="button">🦘 Jump: OFF</button>
+      <button class="chip" id="ap-finish" type="button">🏁 TP Finish</button>
+      <button class="chip" id="ap-nuke" type="button">💥 Nuke Bots</button>
+      <button class="chip" id="ap-coins" type="button">🪙 +5,000 DB</button>
+    </div>
+    <div class="ap-hint">Fly: Space/E up, Q/C down • Chat: /fly /god /tp /nuke /give</div>
+  </aside>
+
+  <aside class="glass admin-panel" id="agents-panel" hidden>
+    <div class="ap-head"><strong>🤖 AI Agents</strong><button class="chip" id="ag-close" type="button">✕</button></div>
+    <div class="ap-grid">
+      <button class="chip on" id="ag-toggle" type="button">🤖 Agents: ON</button>
+      <button class="chip" id="ag-reset" type="button">↺ Reset Agents</button>
+      <button class="chip" id="ag-spawn-runner" type="button">+ Playtester</button>
+      <button class="chip" id="ag-spawn-builder" type="button">+ Builder</button>
+      <button class="chip" id="ag-spawn-buddy" type="button">+ Companion</button>
+      <button class="chip" id="ag-clear-blocks" type="button">🗑 Clear Demo</button>
+    </div>
+    <div class="ap-hint" id="ag-status">Active: 3 agents • Chat: /agents</div>
+  </aside>
+
+  <div id="toasts" class="toasts"></div>
+  <div id="death-flash" class="death-flash">Oof!</div>
+  <div id="crosshair" class="crosshair"></div>
+
+  <div class="modal" id="finish-modal" hidden>
+    <div class="glass modal-card">
+      <div class="trophy">🏆</div>
+      <h2>Obby Complete!</h2>
+      <div class="stats">
+        <div><span>Time</span><strong id="fin-time">0:00.0</strong></div>
+        <div><span>DashBitz earned</span><strong id="fin-coins">0</strong></div>
+        <div><span>Best</span><strong id="fin-best">—</strong></div>
+        <div id="fin-token-row" hidden><span>Token Drop!</span><strong id="fin-token">—</strong></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn primary" id="btn-again">Play again</button>
+        <button class="btn" id="btn-fin-build">🔨 Build</button>
+        <button class="btn" id="btn-fin-home">Home</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="tokens-modal" hidden>
+    <div class="glass modal-card tokens-game-card">
+      <div class="ap-head">
+        <h2>🪙 Use Wheel Tokens</h2>
+        <button class="chip" id="tm-game-close" type="button">✕</button>
+      </div>
+      <p class="tm-sub" id="tm-game-sub">Activate a token for an instant in-game power-up!</p>
+      <div class="tm-game-grid" id="tm-game-grid"></div>
+    </div>
+  </div>
+
+  <div class="modal" id="help-modal" hidden>
+    <div class="glass modal-card help">
+      <h2>Controls</h2>
+      <div class="help-grid">
+        <div><kbd>W A S D</kbd><span>Move</span></div>
+        <div><kbd>Space</kbd><span>Jump</span></div>
+        <div><kbd>Right-drag</kbd><span>Rotate camera</span></div>
+        <div><kbd>Wheel</kbd><span>Zoom</span></div>
+        <div><kbd>Shift</kbd><span>Shift-lock camera</span></div>
+        <div><kbd>R</kbd><span>Respawn (rotate in build)</span></div>
+        <div><kbd>B</kbd><span>Toggle Build Mode</span></div>
+        <div><span><kbd>Click</kbd> / <kbd>F</kbd></span><span>Attack (or Build)</span></div>
+        <div><kbd>1 2 3</kbd><span>Build tools</span></div>
+        <div><kbd>Ctrl+Z</kbd><span>Undo</span></div>
+        <div><kbd>/</kbd><span>Chat & commands</span></div>
+        <div><kbd>M</kbd><span>Mute</span></div>
+      </div>
+      <div class="modal-actions"><button class="btn primary" id="btn-help-close">Let's go!</button></div>
+    </div>
+  </div>
+
+  <script type="module" src="js/game/main.js?v=20261124153429"></script>
+  <script type="module" src="./js/core/shell.js"></script>
+</body>
+</html>

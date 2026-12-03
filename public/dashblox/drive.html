@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <title>Licensed to Drive — DashBlox</title>
+  <meta name="description" content="Licensed to Drive in DashBlox! Take Grandpa's prized Caddy on a midnight synthwave run, weave past traffic for Near-Miss combos, hit Nitro pads & earn your S+ License!">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@600;700&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/common.css?v=20261124153429">
+  <link rel="stylesheet" href="css/game.css?v=20261124153429">
+  <script type="importmap">
+  { "imports": { "three": "./js/vendor/three.module.js" } }
+  </script>
+  <style>
+    body { margin: 0; overflow: hidden; background: #070314; touch-action: none; }
+    #drive-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+    .hud-top .glass { background: rgba(15, 23, 42, 0.86); border-color: rgba(244, 114, 182, 0.4); color: #f8fafc; }
+    .drive-meters { position: fixed; bottom: 16px; left: 16px; z-index: 15; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+    .speed-pill { background: rgba(13, 20, 41, 0.88); border: 1.5px solid rgba(56, 189, 248, 0.48); box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 10px 24px rgba(0,0,0,0.45); border-radius: 16px; padding: 9px 15px; color: #f8fafc; display: flex; align-items: baseline; gap: 8px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .speed-num { font-size: 1.85rem; font-weight: 700; color: #38bdf8; line-height: 1; }
+    .nitro-wrap { width: 195px; height: 12px; border-radius: 999px; background: rgba(6, 10, 22, 0.9); border: 1.5px solid rgba(244, 114, 182, 0.5); overflow: hidden; }
+    #nitro-fill { height: 100%; width: 75%; background: linear-gradient(90deg, #38bdf8, #f472b6, #facc15); transition: width .08s linear; }
+    .race-track-bar { position: fixed; top: 94px; left: 50%; transform: translateX(-50%); width: min(320px, 68vw); height: 8px; border-radius: 999px; background: rgba(15,23,42,.75); border: 1px solid rgba(255,255,255,.22); z-index: 14; pointer-events: none; }
+    .race-dot { position: absolute; top: 50%; width: 10px; height: 10px; border-radius: 50%; transform: translate(-50%, -50%); background: #f472b6; border: 1.5px solid #fff; transition: left .1s linear; }
+    .race-dot.me { width: 13px; height: 13px; background: #38bdf8; box-shadow: 0 0 10px #38bdf8; z-index: 2; }
+    .drive-toast { position: fixed; top: 112px; left: 50%; transform: translateX(-50%); z-index: 22; font-family: var(--font-display); font-size: 1.15rem; font-weight: 700; color: #fde047; text-shadow: 0 4px 16px rgba(0,0,0,.85); pointer-events: none; opacity: 0; transition: opacity .2s, transform .2s; text-align: center; }
+    .drive-toast.show { opacity: 1; transform: translateX(-50%) translateY(-4px); }
+    .drive-overlay { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(7, 3, 20, 0.84); backdrop-filter: blur(8px); padding: 76px 16px 16px; overflow-y: auto; }
+    .drive-overlay[hidden] { display: none; }
+    .drive-card { position: relative; overflow: hidden; max-width: 510px; width: 100%; padding: 26px 24px; text-align: center; background: rgba(15, 23, 42, 0.94); border: 1.5px solid rgba(244, 114, 182, 0.45); box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 22px 54px rgba(0,0,0,0.65); color: #f8fafc; border-radius: 22px; }
+    .drive-card::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 4px; background: linear-gradient(90deg, #facc15, #f472b6, #38bdf8); }
+    .pick-label { font-family: var(--font-display); font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: #94a3b8; margin: 12px 0 7px; font-weight: 700; text-align: left; }
+    .biome-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 14px; }
+    .biome-btn { background: rgba(255,255,255,.06); border: 1.5px solid rgba(255,255,255,.16); box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 3px 0 rgba(0,0,0,0.45); color: #e2e8f0; border-radius: 13px; padding: 10px 8px; font-family: var(--font-display); font-weight: 700; font-size: .84rem; cursor: pointer; transition: transform .15s cubic-bezier(.22,1,.36,1), border-color .15s, box-shadow .15s, background .15s; }
+    .biome-btn:hover { transform: translateY(-2px); border-color: rgba(244,114,182,0.55); }
+    .biome-btn.active { background: linear-gradient(180deg, rgba(236,72,153,.42), rgba(56,189,248,.35)); border-color: #f472b6; color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 3px 0 #9d174d, 0 8px 18px rgba(244,114,182,0.3); }
+    .grade-badge { display: inline-block; padding: 6px 18px; border-radius: 999px; font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; background: linear-gradient(180deg, #fde047, #f59e0b); box-shadow: inset 0 1px 0 rgba(255,255,255,0.6), 0 3px 0 #b45309; color: #0f172a; margin-bottom: 10px; }
+    .touch-pad { position: fixed; bottom: 16px; right: 16px; z-index: 18; display: none; gap: 10px; align-items: flex-end; }
+    .touch-steer { position: fixed; bottom: 16px; left: 16px; z-index: 18; display: none; gap: 10px; }
+    .t-btn { width: 64px; height: 64px; border-radius: 18px; border: 2px solid rgba(255,255,255,.35); background: rgba(15, 23, 42, 0.72); color: #fff; font-size: 1.4rem; font-weight: 700; display: grid; place-items: center; user-select: none; touch-action: none; }
+    .t-btn.nitro { width: 82px; background: linear-gradient(135deg, rgba(236,72,153,.8), rgba(56,189,248,.8)); border-color: #f472b6; font-size: .9rem; }
+    @media (hover: none) and (pointer: coarse), (max-width: 900px) {
+      .touch-pad, .touch-steer { display: flex; }
+      .drive-meters { bottom: 94px; }
+      .db-social-dock { bottom: 92px; left: 12px; }
+    }
+    @media (max-width: 640px) {
+      .biome-row { grid-template-columns: 1fr; }
+      .drive-card { padding: 16px; }
+      .race-track-bar { top: 58px; }
+      .drive-toast { top: 76px; }
+      .hud-top .player-card { max-width: 142px; font-size: 11px; padding: 5px 8px; }
+      .hud-top .timer-card { padding: 4px 8px; }
+      .hud-top .timer-card .timer { font-size: 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <h1 class="sr-only">Licensed to Drive — DashBlox</h1>
+  <canvas id="drive-canvas"></canvas>
+
+  <header class="hud-top">
+    <div class="glass player-card">
+      <div>
+        <div style="font-weight:700; color:#f472b6;">SCORE: <span id="hud-score">0</span></div>
+        <div style="font-size:.82rem; color:#cbd5e1;">Best: <strong id="hud-best">0</strong> • <span id="hud-coins" style="color:#fde047;">+0 DB</span></div>
+      </div>
+    </div>
+    <div class="glass timer-card">
+      <div class="label">TIME • <span id="hud-hearts">❤️❤️❤️</span></div>
+      <div class="timer" id="hud-time" style="color:#38bdf8;">60s</div>
+    </div>
+    <nav class="top-actions">
+      <button class="btn icon" id="btn-pause" title="Pause (P / Esc)">⏸️</button>
+      <button class="btn icon" id="btn-mute" title="Mute (M)">🔊</button>
+      <details class="db-switcher">
+        <summary class="btn db-switch-btn" title="Switch Game">⚡ <span>Switch</span></summary>
+        <div class="db-switch-menu" role="menu">
+          <div class="db-switch-head">Quick Switch</div>
+          <a class="db-switch-item" href="play.html" role="menuitem">🧱 Obby &amp; Build</a>
+          <a class="db-switch-item" href="brawl.html" role="menuitem">👾 Monster Brawl</a>
+          <a class="db-switch-item" href="runner.html" role="menuitem">⚡ Neon Runner</a>
+          <a class="db-switch-item" href="skate.html" role="menuitem">🛹 Neon Skate</a>
+          <a class="db-switch-item" href="drive.html" role="menuitem">🚗 Neon Drive</a>
+          <a class="db-switch-item" href="uno.html" role="menuitem">🃏 Dash UNO</a>
+          <a class="db-switch-item db-switch-all" href="/#/home" target="_top" role="menuitem">🌍 All 31 Worlds →</a>
+        </div>
+      </details>
+      <script src="js/core/switcher.js?v=20261124153429"></script>
+      <button class="btn danger" id="btn-leave" title="Back to hub">← Hub</button>
+    </nav>
+  </header>
+
+  <div class="drive-toast" id="drive-toast">⚡ NEAR MISS +150!</div>
+  <div class="race-track-bar" id="race-bar" aria-hidden="true"></div>
+
+  <div class="drive-meters">
+    <div class="speed-pill">
+      <span class="speed-num" id="hud-speed">0</span>
+      <span style="font-size:.8rem; color:#94a3b8; font-weight:600;">MPH</span>
+      <span id="hud-gear" style="font-size:.78rem; color:#f472b6; font-weight:700; margin-left:4px;">G1</span>
+      <span id="hud-combo" style="font-size:.82rem; color:#fde047; font-weight:700; margin-left:4px;">x1</span>
+      <span id="hud-pos" style="font-size:.82rem; color:#38bdf8; font-weight:700; margin-left:6px;">POS 6/6</span>
+    </div>
+    <div class="nitro-wrap" title="Nitro Boost (Space)">
+      <div id="nitro-fill"></div>
+    </div>
+  </div>
+
+  <div class="touch-steer">
+    <button class="t-btn" id="t-left" type="button" aria-label="Steer Left">◀</button>
+    <button class="t-btn" id="t-right" type="button" aria-label="Steer Right">▶</button>
+  </div>
+  <div class="touch-pad">
+    <button class="t-btn nitro" id="t-nitro" type="button">⚡ NITRO</button>
+  </div>
+
+  <div class="drive-overlay" id="start-overlay">
+    <div class="drive-card">
+      <h2 style="margin:0 0 6px; font-size:1.95rem; background:linear-gradient(90deg,#facc15,#f472b6,#38bdf8); -webkit-background-clip:text; color:transparent;">🪪 LICENSED TO DRIVE</h2>
+      <p style="color:#cbd5e1; margin:0 0 10px; line-height:1.4; font-size:.92rem;">Grandpa's prized Caddy is out of the garage! Carve midnight curves, dodge DMV cones, nail <strong>Near-Miss Combos</strong>, and keep all 3 bumpers intact!</p>
+
+      <div class="pick-label">Choose Your Ride</div>
+      <div class="biome-row" id="car-row">
+        <button class="biome-btn active" data-car="caddy" type="button">🚘 Grandpa's Caddy</button>
+        <button class="biome-btn" data-car="turbo" type="button">🏎️ Midnight Turbo</button>
+        <button class="biome-btn" data-car="dmv" type="button">🚕 DMV Cruiser</button>
+      </div>
+
+      <div class="pick-label">Choose Your Route</div>
+      <div class="biome-row" id="biome-row">
+        <button class="biome-btn active" data-biome="midnight" type="button">🌃 Midnight Strip</button>
+        <button class="biome-btn" data-biome="sunset" type="button">🌅 Sunset Coast</button>
+        <button class="biome-btn" data-biome="dmv" type="button">🚧 DMV Obstacle Run</button>
+      </div>
+
+      <button class="btn btn-play" id="btn-start" type="button" style="width:100%;">🔑 Start the Engine</button>
+      <p style="font-size:.8rem; color:#94a3b8; margin:12px 0 0;"><strong>A / D</strong> or <strong>← / →</strong>: Steer • <strong>Space</strong>: Nitro Boost • <strong>S / ↓</strong>: Brake • <strong>C</strong>: Camera</p>
+    </div>
+  </div>
+
+  <div class="drive-overlay" id="pause-overlay" hidden>
+    <div class="drive-card">
+      <h2 style="margin:0 0 8px; color:#38bdf8; font-size:1.75rem;">⏸️ PULLED OVER</h2>
+      <p style="color:#cbd5e1; margin:0 0 18px;">Engine idling. Ready to hit the highway again?</p>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <button class="btn btn-play" id="btn-resume" type="button">▶ Resume Drive</button>
+        <button class="btn" id="btn-pause-garage" type="button">🚘 Change Ride / Route</button>
+        <button class="btn danger" id="btn-pause-home" type="button">🏠 Back to Hub</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="drive-overlay" id="gameover-overlay" hidden>
+    <div class="drive-card">
+      <div class="grade-badge" id="go-grade">DMV GRADE: S+</div>
+      <h2 style="margin:0 0 8px; color:#38bdf8; font-size:1.75rem;" id="go-title">🏁 LICENSE EARNED!</h2>
+      <p id="go-stats" style="color:#e2e8f0; margin:0 0 18px; line-height:1.5;"></p>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <button class="btn btn-play" id="btn-retry" type="button">🔁 Drive Again</button>
+        <button class="btn" id="btn-go-home" type="button">🏠 Back to Hub</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/drive/main.js?v=20261124153429"></script>
+  <script type="module" src="./js/core/shell.js"></script>
+</body>
+</html>

@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Regular Dave — DashBlox</title>
+  <meta name="description" content="Classic 2D side-scrolling platformer in DashBlox! Help Regular Dave stomp scuttling spiders, grab Super Coffee &amp; Hot Espresso, and reach the Bus Stop Flagpole across 3 worlds.">
+  <link rel="icon" href="icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/game.css">
+  <style>
+    html, body {
+      margin: 0;
+      width: 100%;
+      max-width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 0%, #1d3557 0%, #0b132b 62%, #050814 100%);
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: calc(72px + env(safe-area-inset-top, 0px)) 8px calc(10px + env(safe-area-inset-bottom, 0px));
+      box-sizing: border-box;
+    }
+
+    /* Compact Retro-Crisp HUD Strip */
+    .dave-hud-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      width: 100%;
+      max-width: min(96vw, 860px);
+      padding: 6px 14px;
+      border-radius: 14px;
+      background: rgba(10, 17, 36, 0.88);
+      border: 1.5px solid rgba(148, 163, 184, 0.25);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      box-sizing: border-box;
+      flex-shrink: 0;
+    }
+    .dave-stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 48px;
+      line-height: 1.15;
+    }
+    .dave-stat-lbl {
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #94a3b8;
+    }
+    .dave-stat-val {
+      font-family: var(--font-mono, monospace);
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .dave-stat-val.gold { color: #fde047; }
+    .dave-stat-val.cyan { color: #38bdf8; }
+    .dave-stat-val.rose { color: #fb7185; }
+    .dave-stat-val.amber { color: #fb923c; }
+
+    .dave-power-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono, monospace);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      border: 1.5px solid rgba(148, 163, 184, 0.35);
+      background: rgba(30, 41, 59, 0.85);
+      color: #cbd5e1;
+      white-space: nowrap;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .dave-power-badge.super {
+      background: rgba(180, 83, 9, 0.35);
+      border-color: #fbbf24;
+      color: #fde68a;
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.28);
+    }
+    .dave-power-badge.espresso {
+      background: rgba(190, 18, 60, 0.38);
+      border-color: #fb7185;
+      color: #fecdd3;
+      box-shadow: 0 0 14px rgba(244, 63, 94, 0.34);
+    }
+
+    .dave-stage {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      max-width: min(96vw, 860px);
+      height: 100%;
+      min-height: 0;
+    }
+
+    .canvas-frame {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+    }
+
+    #dave-canvas {
+      display: block;
+      width: auto;
+      height: auto;
+      max-width: 100%;
+      max-height: 100%;
+      aspect-ratio: 16 / 10;
+      border-radius: 16px;
+      border: 2px solid rgba(96, 165, 250, 0.45);
+      box-shadow: 0 22px 58px rgba(0, 0, 0, 0.78), 0 0 28px rgba(56, 189, 248, 0.18);
+      background: #5c94fc;
+      touch-action: none;
+      image-rendering: pixelated;
+    }
+
+    .dave-hint {
+      font-size: 0.78rem;
+      color: #94a3b8;
+      text-align: center;
+      padding: 0 8px;
+      line-height: 1.3;
+      flex-shrink: 0;
+    }
+    .dave-hint strong {
+      color: #e2e8f0;
+    }
+
+    /* Overlays */
+    .dave-overlay {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(5, 10, 24, 0.82);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      text-align: center;
+      padding: calc(74px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px));
+      z-index: 25;
+      overflow-y: auto;
+    }
+    .dave-overlay[hidden] {
+      display: none;
+    }
+    .dave-card {
+      position: relative;
+      overflow: hidden;
+      max-width: 440px;
+      width: 100%;
+      padding: 22px 20px;
+      border-radius: 22px;
+      background: rgba(13, 21, 42, 0.96);
+      border: 1.5px solid rgba(96, 165, 250, 0.42);
+      color: #f8fafc;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 24px 56px rgba(0, 0, 0, 0.72);
+      box-sizing: border-box;
+    }
+    .dave-card::before {
+      content: '';
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 4px;
+      background: linear-gradient(90deg, #38bdf8, #4ade80, #facc15, #fb7185);
+    }
+    .dave-card h2 {
+      font-family: var(--font-display, 'Fredoka', sans-serif);
+      font-size: 1.85rem;
+      margin: 0 0 6px;
+      color: #38bdf8;
+      letter-spacing: 0.02em;
+    }
+    .dave-card p {
+      color: #cbd5e1;
+      margin: 0 0 14px;
+      line-height: 1.45;
+      font-size: 0.88rem;
+    }
+
+    .cast-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin-bottom: 14px;
+      text-align: left;
+    }
+    .cast-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 12px;
+      background: rgba(8, 13, 28, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 0.76rem;
+      line-height: 1.25;
+      color: #e2e8f0;
+    }
+    .cast-ico {
+      font-size: 1.15rem;
+      flex-shrink: 0;
+    }
+    .cast-item strong {
+      display: block;
+      color: #f8fafc;
+      font-size: 0.78rem;
+    }
+    .cast-item span {
+      color: #94a3b8;
+      font-size: 0.7rem;
+    }
+
+    .controls-box {
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 0.76rem;
+      color: #cbd5e1;
+      margin-bottom: 14px;
+      line-height: 1.45;
+    }
+    .controls-box strong {
+      color: #fde047;
+    }
+
+    .world-pills {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .world-pill {
+      padding: 7px 6px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      background: rgba(15, 23, 42, 0.86);
+      color: #cbd5e1;
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color 0.14s, background 0.14s, color 0.14s;
+    }
+    .world-pill.active,
+    .world-pill:hover {
+      border-color: #38bdf8;
+      background: rgba(14, 116, 144, 0.35);
+      color: #f8fafc;
+    }
+
+    .go-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .go-stat {
+      background: rgba(8, 13, 28, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .go-stat span {
+      font-size: 0.66rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #94a3b8;
+      font-weight: 700;
+    }
+    .go-stat strong {
+      font-family: var(--font-mono, monospace);
+      font-size: 1.08rem;
+      color: #f8fafc;
+    }
+    .go-stat.gold strong { color: #fde047; }
+    .go-stat.cyan strong { color: #38bdf8; }
+    .go-stat.green strong { color: #4ade80; }
+
+    .new-best-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 12px;
+      margin-bottom: 10px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #facc15, #f59e0b);
+      color: #1c1404;
+      font-family: var(--font-display, 'Fredoka', sans-serif);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .new-best-badge[hidden] {
+      display: none;
+    }
+
+    .card-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card-actions .btn {
+      width: 100%;
+      min-height: 44px;
+    }
+
+    .hud-score-main {
+      font-family: var(--font-mono, monospace);
+      font-weight: 700;
+      color: #38bdf8;
+      font-size: 0.92rem;
+      line-height: 1.2;
+    }
+    .hud-score-sub {
+      font-size: 0.74rem;
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+
+    /* Mobile & Coarse Pointer Layout: keeps controls cleanly below canvas */
+    @media (pointer: coarse) {
+      body {
+        justify-content: flex-start;
+        padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+      }
+      .dave-stage {
+        justify-content: flex-start;
+      }
+      .canvas-frame {
+        flex: 0 1 auto;
+        max-height: calc(100dvh - 260px);
+      }
+      .dave-hint {
+        display: none;
+      }
+      .dave-overlay {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        background: rgba(5, 10, 24, 0.92);
+      }
+    }
+    html.db-touch-active body {
+      padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+    }
+    html.db-touch-active .dave-hint {
+      display: none;
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding-top: calc(64px + env(safe-area-inset-top, 0px));
+        padding-left: 6px;
+        padding-right: 6px;
+      }
+      .dave-hud-bar {
+        padding: 5px 8px;
+        gap: 4px 6px;
+      }
+      .dave-stat {
+        min-width: 40px;
+      }
+      .dave-stat-lbl {
+        font-size: 0.56rem;
+      }
+      .dave-stat-val {
+        font-size: 0.82rem;
+      }
+      .dave-power-badge {
+        font-size: 0.64rem;
+        padding: 3px 7px;
+      }
+      .hud-score-main { font-size: 0.82rem; }
+      .hud-score-sub { font-size: 0.66rem; }
+      .dave-card { padding: 18px 14px; }
+      .dave-card h2 { font-size: 1.52rem; }
+    }
+  </style>
+</head>
+<body class="dark-hud" data-controls="Move: A/D or Left/Right. Jump: Space / W / Up / Z (hold for higher jump). Sprint / Throw Espresso: Shift / X. Pause: P / Esc. Mute: M. Restart on Game Over: R.">
+  <h1 class="sr-only">Regular Dave — DashBlox</h1>
+
+  <header class="hud-top">
+    <div class="glass player-card">
+      <div>
+        <div class="hud-score-main">REGULAR DAVE</div>
+        <div class="hud-score-sub">Best <strong id="hud-best">0</strong> • <span id="hud-db" style="color:#fde047;">+0 DB</span></div>
+      </div>
+    </div>
+
+    <nav class="top-actions">
+      <button class="btn icon" id="btn-pause" type="button" title="Pause (P / Esc)" aria-label="Pause game">⏸️</button>
+      <button class="btn icon" id="btn-mute" type="button" title="Mute (M)" aria-label="Toggle sound">🔊</button>
+      <details class="db-switcher">
+        <summary class="btn db-switch-btn" title="Switch Game">⚡ <span>Switch</span></summary>
+        <div class="db-switch-menu" role="menu"></div>
+      </details>
+      <button class="btn danger" id="btn-leave" type="button" title="Back to Hub">← Hub</button>
+    </nav>
+  </header>
+
+  <main class="dave-stage">
+    <section class="dave-hud-bar" aria-label="Game status">
+      <div class="dave-stat">
+        <span class="dave-stat-lbl">Score</span>
+        <span class="dave-stat-val cyan" id="hud-score">000000</span>
+      </div>
+      <div class="dave-stat">
+        <span class="dave-stat-lbl">Coins</span>
+        <span class="dave-stat-val gold" id="hud-coins">×00</span>
+      </div>
+      <div class="dave-stat">
+        <span class="dave-stat-lbl">World</span>
+        <span class="dave-stat-val" id="hud-world">1-1</span>
+      </div>
+      <div class="dave-stat">
+        <span class="dave-stat-lbl">Lives</span>
+        <span class="dave-stat-val rose" id="hud-lives">♥3</span>
+      </div>
+      <div class="dave-stat">
+        <span class="dave-stat-lbl">Time</span>
+        <span class="dave-stat-val amber" id="hud-time">300</span>
+      </div>
+      <div class="dave-power-badge" id="hud-power">👕 REGULAR</div>
+    </section>
+
+    <div class="canvas-frame">
+      <canvas id="dave-canvas" width="768" height="480" aria-label="Regular Dave platformer canvas"></canvas>
+    </div>
+
+    <div class="dave-hint">
+      <strong>A / D / ← / →</strong> Run • <strong>Space / W / ↑ / Z</strong> Jump • <strong>Shift / X</strong> Sprint &amp; Toss Espresso • <strong>P / Esc</strong> Pause • <strong>M</strong> Mute
+    </div>
+  </main>
+
+  <div class="dave-overlay" id="start-overlay" role="dialog" aria-modal="true" aria-labelledby="start-title">
+    <div class="dave-card">
+      <h2 id="start-title">👕 REGULAR DAVE</h2>
+      <p>Just an everyday guy in a polo shirt &amp; jeans trying to make his morning commute through a spider infestation!</p>
+
+      <div class="cast-grid">
+        <div class="cast-item">
+          <span class="cast-ico">🕷️</span>
+          <div><strong>Scuttle Spider</strong><span>Stomp or bump from below!</span></div>
+        </div>
+        <div class="cast-item">
+          <span class="cast-ico">🕸️</span>
+          <div><strong>Armored &amp; Web</strong><span>Kick silk-balls to bowl!</span></div>
+        </div>
+        <div class="cast-item">
+          <span class="cast-ico">☕</span>
+          <div><strong>Super Coffee</strong><span>Grow tall &amp; shatter bricks!</span></div>
+        </div>
+        <div class="cast-item">
+          <span class="cast-ico">🔥</span>
+          <div><strong>Hot Espresso</strong><span>Press Shift / X to toss mugs!</span></div>
+        </div>
+      </div>
+
+      <div class="controls-box">
+        <strong>Move:</strong> A/D or Arrows • <strong>Jump:</strong> Space / W / ↑ / Z (hold = higher)<br>
+        <strong>Sprint / Mug:</strong> Shift / X • <strong>Flagpole:</strong> Jump high for 5,000 bonus!
+      </div>
+
+      <div class="world-pills" role="group" aria-label="Select starting world">
+        <button class="world-pill active" data-world="0" type="button">1-1 Suburbs</button>
+        <button class="world-pill" data-world="1" type="button">1-2 Subway</button>
+        <button class="world-pill" data-world="2" type="button">1-3 Rooftops</button>
+      </div>
+
+      <div class="card-actions">
+        <button class="btn btn-play" id="btn-start" type="button">▶ Start Commute</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="dave-overlay" id="pause-overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+    <div class="dave-card" style="max-width:380px;">
+      <h2 id="pause-title">PAUSED</h2>
+      <p>Coffee break! The spiders are politely waiting.</p>
+      <div class="card-actions">
+        <button class="btn btn-play" id="btn-resume" type="button">▶ Resume</button>
+        <button class="btn" id="btn-pause-restart" type="button">🔁 Restart World</button>
+        <button class="btn danger" id="btn-pause-home" type="button">🏠 Back to Hub</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="dave-overlay" id="gameover-overlay" role="dialog" aria-modal="true" aria-labelledby="go-title" hidden>
+    <div class="dave-card" style="max-width:410px;">
+      <div class="new-best-badge" id="go-new-best" hidden>🏆 NEW HIGH SCORE!</div>
+      <h2 id="go-title" style="color:#fb7185;">GAME OVER</h2>
+      <p id="go-reason">Dave missed the bus. Better luck next commute!</p>
+      <div class="go-stats">
+        <div class="go-stat cyan"><span>Score</span><strong id="go-score-val">0</strong></div>
+        <div class="go-stat"><span>Best</span><strong id="go-best-val">0</strong></div>
+        <div class="go-stat"><span>World</span><strong id="go-world-val">1-1</strong></div>
+        <div class="go-stat"><span>Spiders</span><strong id="go-spiders-val">0</strong></div>
+        <div class="go-stat gold"><span>DashBitz</span><strong id="go-db-val">+0</strong></div>
+        <div class="go-stat green"><span>XP Earned</span><strong id="go-xp-val">+0 XP</strong></div>
+      </div>
+      <div class="card-actions">
+        <button class="btn btn-play" id="btn-retry" type="button">🔁 Play Again (R)</button>
+        <button class="btn" id="btn-go-home" type="button">🏠 Back to Hub</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="importmap">
+  { "imports": { "three": "./js/vendor/three.module.js" } }
+  </script>
+  <script type="module" src="./js/core/shell.js"></script>
+  <script type="module" src="./js/dave/main.js"></script>
+</body>
+</html>

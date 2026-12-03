@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <title>BluffBlox Hold'em — DashBlox</title>
+  <meta name="description" content="Play 4-player No-Limit Texas Hold'em Poker against DashBlox AI pros and earn DashBitz!">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@600;700&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/common.css?v=20261124153429">
+  <link rel="stylesheet" href="css/game.css?v=20261124153429">
+  <style>
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      padding: 76px 12px 24px;
+      box-sizing: border-box;
+      background: radial-gradient(circle at top, #1e1b4b 0%, #090d1f 55%, #030712 100%);
+      color: #f8fafc;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    }
+    .pk-shell {
+      max-width: 940px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .pk-bots {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .pk-seat {
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1.5px solid rgba(148, 163, 184, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.2s, box-shadow 0.2s, opacity 0.2s;
+    }
+    .pk-seat.active-turn {
+      border-color: #facc15;
+      box-shadow: 0 0 20px rgba(250, 204, 21, 0.32);
+    }
+    .pk-seat.folded {
+      opacity: 0.48;
+    }
+    .pk-seat.winner {
+      border-color: #34d399;
+      box-shadow: 0 0 24px rgba(52, 211, 153, 0.42);
+    }
+    .pk-seat-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .pk-seat-name {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 0.94rem;
+    }
+    .pk-dealer {
+      display: inline-grid;
+      place-items: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #facc15;
+      color: #0f172a;
+      font-size: 0.72rem;
+      font-weight: 900;
+    }
+    .pk-chips {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      color: #fde047;
+      font-weight: 700;
+    }
+    .pk-seat-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      min-height: 20px;
+    }
+    .pk-cards-row {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      align-items: center;
+    }
+    .pk-table {
+      padding: 22px 18px;
+      border-radius: 28px;
+      background: radial-gradient(circle at center, #065f46 0%, #064e3b 60%, #022c22 100%);
+      border: 4px solid #78350f;
+      box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.45), 0 22px 56px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .pk-pot-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .pk-pot-pill {
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      color: #fde047;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800;
+      font-size: 1rem;
+    }
+    .pk-stage-pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #e2e8f0;
+    }
+    .pk-community {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      min-height: 98px;
+      align-items: center;
+    }
+    .pk-card {
+      width: 64px;
+      height: 92px;
+      border-radius: 10px;
+      background: linear-gradient(160deg, #ffffff 0%, #f1f5f9 100%);
+      border: 1.5px solid #cbd5e1;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+      color: #0f172a;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 5px 6px;
+      box-sizing: border-box;
+      position: relative;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800;
+    }
+    .pk-card.sm {
+      width: 46px;
+      height: 66px;
+      padding: 3px 4px;
+      border-radius: 7px;
+      font-size: 0.78rem;
+    }
+    .pk-card.red { color: #dc2626; }
+    .pk-card.back {
+      background: repeating-linear-gradient(135deg, #be123c, #be123c 7px, #9f1239 7px, #9f1239 14px);
+      border-color: #fda4af;
+    }
+    .pk-card.back * { visibility: hidden; }
+    .pk-card.empty {
+      background: rgba(0, 0, 0, 0.22);
+      border: 2px dashed rgba(255, 255, 255, 0.22);
+      box-shadow: none;
+    }
+    .pk-card-suit-mid {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-size: 1.55rem;
+      pointer-events: none;
+    }
+    .pk-card.sm .pk-card-suit-mid { font-size: 1.1rem; }
+    .pk-status-bar {
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: #ecfdf5;
+      text-align: center;
+      min-height: 22px;
+    }
+    .pk-hero-panel {
+      padding: 16px 18px;
+      border-radius: 20px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1.5px solid rgba(56, 189, 248, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .pk-hero-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .pk-hand-badge {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #7dd3fc;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .pk-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: flex-end;
+      flex: 1 1 340px;
+    }
+    .pk-btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .pk-raise-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .pk-raise-row input[type="range"] {
+      width: 130px;
+      accent-color: #facc15;
+    }
+    .pk-modal {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(3, 7, 18, 0.82);
+      backdrop-filter: blur(8px);
+      z-index: 60;
+      padding: 16px;
+    }
+    .pk-modal[hidden] { display: none; }
+    .pk-modal-card {
+      max-width: 440px;
+      width: 100%;
+      padding: 24px;
+      border-radius: 20px;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1.5px solid rgba(250, 204, 21, 0.4);
+    }
+    @media (max-width: 680px) {
+      .pk-bots { grid-template-columns: 1fr; }
+      .pk-card { width: 52px; height: 74px; font-size: 0.82rem; }
+      .pk-hero-panel { flex-direction: column; align-items: stretch; }
+      .pk-controls { align-items: stretch; }
+      .pk-btn-row, .pk-raise-row { justify-content: center; }
+    }
+  </style>
+  <script type="importmap">
+  { "imports": { "three": "./js/vendor/three.module.js" } }
+  </script>
+</head>
+<body>
+  <h1 class="sr-only">Texas Hold'em Poker — DashBlox</h1>
+
+  <header class="hud-top">
+    <div class="glass player-card">
+      <div>
+        <div style="font-weight:700; color:#fde047;">DASHBITZ: <span id="hud-chips">0</span> DB</div>
+        <div style="font-size:.82rem; color:#cbd5e1;">Best Stack: <strong id="hud-best">0</strong> DB • <span id="hud-coins" style="color:#6ee7b7;">Net: +0 DB</span></div>
+      </div>
+    </div>
+    <div class="glass timer-card">
+      <div class="label">HOLD'EM POKER</div>
+      <div class="timer" id="hud-blinds">5 / 10 DB</div>
+    </div>
+    <nav class="top-actions">
+      <button class="btn icon" id="btn-rules" title="Hand Rankings">❓</button>
+      <button class="btn icon" id="btn-mute" title="Mute">🔊</button>
+      <details class="db-switcher">
+        <summary class="btn db-switch-btn" title="Switch Game">⚡ <span>Switch</span></summary>
+        <div class="db-switch-menu" role="menu">
+          <div class="db-switch-head">Quick Switch</div>
+          <a class="db-switch-item" href="play.html" role="menuitem">🧱 Obby &amp; Build</a>
+          <a class="db-switch-item" href="brawl.html" role="menuitem">👾 Monster Brawl</a>
+          <a class="db-switch-item" href="runner.html" role="menuitem">⚡ Neon Runner</a>
+          <a class="db-switch-item" href="skate.html" role="menuitem">🛹 Neon Skate</a>
+          <a class="db-switch-item" href="drive.html" role="menuitem">🚗 Neon Drive</a>
+          <a class="db-switch-item" href="uno.html" role="menuitem">🃏 Dash UNO</a>
+          <a class="db-switch-item db-switch-all" href="/#/home" target="_top" role="menuitem">🌍 All 31 Worlds →</a>
+        </div>
+      </details>
+      <script src="js/core/switcher.js?v=20261124153429"></script>
+      <button class="btn danger" id="btn-leave" title="Back to Hub">← Hub</button>
+    </nav>
+  </header>
+
+  <main class="pk-shell">
+    <section class="pk-bots" id="pk-bots" aria-label="AI Opponents"></section>
+
+    <section class="pk-table" aria-label="Poker Table">
+      <div class="pk-pot-row">
+        <span class="pk-pot-pill" id="pk-pot">POT: 0</span>
+        <span class="pk-stage-pill" id="pk-stage">READY</span>
+      </div>
+      <div class="pk-community" id="pk-community"></div>
+      <div class="pk-status-bar" id="pk-status">Click Deal Hand to start playing!</div>
+    </section>
+
+    <section class="pk-hero-panel" id="pk-hero">
+      <div class="pk-hero-left">
+        <div class="pk-cards-row" id="pk-hero-cards"></div>
+        <div>
+          <div style="font-weight:800;font-size:1rem;" id="pk-hero-name">You</div>
+          <div class="pk-chips" id="pk-hero-chips">1,000 chips</div>
+          <span class="pk-hand-badge" id="pk-hero-hand">Waiting for deal</span>
+        </div>
+      </div>
+      <div class="pk-controls">
+        <div class="pk-btn-row" id="pk-action-btns">
+          <button class="btn btn-play" id="btn-deal" type="button">🃏 Deal Hand</button>
+        </div>
+        <div class="pk-raise-row" id="pk-raise-row" hidden>
+          <button class="btn btn-ghost" data-preset="min" type="button">Min</button>
+          <button class="btn btn-ghost" data-preset="half" type="button">½ Pot</button>
+          <button class="btn btn-ghost" data-preset="pot" type="button">Pot</button>
+          <button class="btn btn-ghost" data-preset="allin" type="button">All-In</button>
+          <input id="pk-raise-slider" type="range" min="20" max="1000" step="10" value="40">
+          <button class="btn btn-daily" id="btn-raise" type="button">Raise 40</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="pk-modal" id="rules-modal" hidden>
+    <div class="pk-modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h2 style="margin:0;color:#fde047;font-size:1.25rem;">♠️ Poker Hand Rankings</h2>
+        <button class="btn btn-ghost" id="btn-rules-close" type="button">✕</button>
+      </div>
+      <ol style="margin:0;padding-left:18px;color:#cbd5e1;font-size:.88rem;line-height:1.65;">
+        <li><strong>Royal Flush:</strong> A-K-Q-J-10 same suit</li>
+        <li><strong>Straight Flush:</strong> 5 consecutive cards, same suit</li>
+        <li><strong>Four of a Kind:</strong> 4 cards of same rank</li>
+        <li><strong>Full House:</strong> 3 of a kind + a Pair</li>
+        <li><strong>Flush:</strong> Any 5 cards of same suit</li>
+        <li><strong>Straight:</strong> 5 consecutive cards</li>
+        <li><strong>Three of a Kind:</strong> 3 cards of same rank</li>
+        <li><strong>Two Pair:</strong> 2 different pairs</li>
+        <li><strong>One Pair:</strong> 2 cards of same rank</li>
+        <li><strong>High Card:</strong> Highest card plays</li>
+      </ol>
+      <p style="margin:12px 0 0;font-size:.82rem;color:#6ee7b7;">Bet your real <strong>DashBitz</strong>! Every pot you win goes straight into your DashBitz balance + bonus XP.</p>
+    </div>
+  </div>
+
+  <script type="module" src="js/poker/main.js?v=20261124153429"></script>
+  <script type="module" src="./js/core/shell.js"></script>
+</body>
+</html>

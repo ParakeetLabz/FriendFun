@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NO U! Card Chaos — DashBlox</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <meta name="description" content="Play UNO Blitz MP with friends and AI bots! Drop +2, Reverse, Wild +4, shout UNO!, and win DashBitz.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/common.css?v=20261124153429">
+  <link rel="stylesheet" href="css/game.css?v=20261124153429">
+  <script type="importmap">
+  { "imports": { "three": "./js/vendor/three.module.js" } }
+  </script>
+  <style>
+    body {
+      overflow-y: auto;
+      min-height: 100vh;
+      background:
+        radial-gradient(850px 500px at 15% 15%, rgba(239, 68, 68, 0.2), transparent),
+        radial-gradient(850px 500px at 85% 85%, rgba(59, 130, 246, 0.22), transparent),
+        linear-gradient(180deg, #0b1022, #151c3a);
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px 14px 96px;
+      gap: 14px;
+    }
+    .uno-topbar {
+      width: 100%;
+      max-width: 980px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+      flex-wrap: wrap;
+    }
+    .uno-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.25rem;
+    }
+    .uno-hud-pills {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .u-pill {
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+    .uno-arena {
+      width: 100%;
+      max-width: 980px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .uno-opponents {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .uno-opp-card {
+      min-width: 145px;
+      padding: 10px 14px;
+      border-radius: 16px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      text-align: center;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .uno-opp-card.active {
+      border-color: #facc15;
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.35);
+      transform: translateY(-2px);
+    }
+    .uno-table {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .uno-status-banner {
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: rgba(5, 8, 22, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-weight: 700;
+      font-size: 0.98rem;
+      color: #fde047;
+      text-align: center;
+    }
+    .uno-piles {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+    .uno-pile-btn, .uno-pile-slot {
+      width: 106px;
+      height: 152px;
+      border-radius: 18px;
+      border: 3px solid rgba(255, 255, 255, 0.35);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 1.35rem;
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.42), 0 14px 26px rgba(0, 0, 0, 0.45);
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .uno-pile-btn {
+      background: linear-gradient(145deg, #1e293b, #0f172a);
+    }
+    .uno-pile-btn.draw-hint {
+      box-shadow: 0 0 0 3px #fde047, 0 0 22px rgba(250, 204, 21, 0.65);
+      animation: pulseGlow 1.1s ease-in-out infinite;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+    .uno-pile-btn:hover {
+      transform: translateY(-3px);
+    }
+    .uno-pile-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.42);
+    }
+    .uno-pile-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      filter: saturate(0.75);
+      transform: none;
+    }
+    .uno-active-color {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      background: rgba(15, 23, 42, 0.72);
+    }
+    .uno-shout-btn {
+      font-size: 1.12rem;
+      padding: 12px 26px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #ef4444, #f59e0b);
+      color: #fff;
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.4), 0 5px 0 #991b1b, 0 10px 24px rgba(239, 68, 68, 0.4);
+    }
+    .uno-hand-wrap {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .uno-hand {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      min-height: 138px;
+    }
+    .uno-card {
+      width: 88px;
+      height: 128px;
+      border-radius: 15px;
+      border: 3px solid #fff;
+      color: #fff;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 1.35rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      position: relative;
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), 0 5px 0 rgba(0, 0, 0, 0.4), 0 8px 18px rgba(0, 0, 0, 0.35);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+    }
+    .uno-card:hover:not(:disabled) {
+      transform: translateY(-6px) scale(1.04);
+    }
+    .uno-card:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.4);
+    }
+    .uno-card.playable {
+      box-shadow: 0 0 0 3px #fde047, 0 5px 0 rgba(0, 0, 0, 0.4), 0 12px 24px rgba(250, 204, 21, 0.4);
+    }
+    .uno-card.dimmed, .uno-card:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      filter: saturate(0.75);
+    }
+    .uno-red { background: linear-gradient(145deg, #ef4444, #b91c1c); }
+    .uno-blue { background: linear-gradient(145deg, #3b82f6, #1d4ed8); }
+    .uno-green { background: linear-gradient(145deg, #22c55e, #15803d); }
+    .uno-yellow { background: linear-gradient(145deg, #facc15, #ca8a04); color: #1e1b08; }
+    .uno-wild { background: conic-gradient(#ef4444 0 25%, #3b82f6 0 50%, #22c55e 0 75%, #facc15 0); text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85); }
+    .color-pick-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .color-pick-grid .btn {
+      min-height: 54px;
+      font-size: 1.05rem;
+    }
+    @media (max-width: 640px) {
+      .uno-card { width: 74px; height: 110px; font-size: 1.15rem; }
+      .uno-pile-btn, .uno-pile-slot { width: 92px; height: 134px; font-size: 1.15rem; }
+    }
+  </style>
+</head>
+<body class="dark-hud">
+  <h1 class="sr-only">UNO Blitz MP — DashBlox</h1>
+
+  <header class="glass uno-topbar">
+    <div class="uno-brand">🃏 UNO Blitz MP</div>
+    <div class="uno-hud-pills">
+      <div class="u-pill" id="hud-turn">Turn: —</div>
+      <div class="u-pill" id="hud-direction">↻ Clockwise</div>
+      <div class="coins"><span class="coin-icon"></span><span id="hud-coins">0</span></div>
+      <button class="btn icon" id="btn-mute" type="button" title="Mute (M)" aria-label="Toggle sound">🔊</button>
+      <button class="btn" id="btn-new-game" type="button">🔄 New Game</button>
+      <details class="db-switcher">
+        <summary class="btn db-switch-btn" title="Switch Game">⚡ <span>Switch</span></summary>
+        <div class="db-switch-menu" role="menu">
+          <div class="db-switch-head">Quick Switch</div>
+          <a class="db-switch-item" href="play.html" role="menuitem">🧱 Obby &amp; Build</a>
+          <a class="db-switch-item" href="brawl.html" role="menuitem">👾 Monster Brawl</a>
+          <a class="db-switch-item" href="runner.html" role="menuitem">⚡ Neon Runner</a>
+          <a class="db-switch-item" href="skate.html" role="menuitem">🛹 Neon Skate</a>
+          <a class="db-switch-item" href="drive.html" role="menuitem">🚗 Neon Drive</a>
+          <a class="db-switch-item" href="uno.html" role="menuitem">🃏 Dash UNO</a>
+          <a class="db-switch-item db-switch-all" href="/#/home" target="_top" role="menuitem">🌍 All 31 Worlds →</a>
+        </div>
+      </details>
+      <script src="js/core/switcher.js?v=20261124153429"></script>
+      <a class="btn danger" id="btn-home" href="/#/home" target="_top">← Hub</a>
+    </div>
+  </header>
+
+  <main class="uno-arena">
+    <section class="uno-opponents" id="uno-opponents" aria-label="Opponents"></section>
+
+    <section class="glass uno-table">
+      <div class="uno-status-banner" id="uno-status-banner">Waiting for cards…</div>
+      <div class="uno-piles">
+        <button class="uno-pile-btn" id="uno-draw-pile" type="button" title="Draw Card">🃏<span style="font-size:0.8rem;">DRAW</span></button>
+        <div class="uno-pile-slot" id="uno-discard-pile" aria-label="Discard Pile">—</div>
+      </div>
+      <div class="uno-active-color" id="uno-active-color">Color: —</div>
+      <button class="btn uno-shout-btn" id="btn-uno-shout" type="button">📣 UNO!</button>
+    </section>
+
+    <section class="glass uno-hand-wrap">
+      <div class="uno-hand" id="uno-hand" aria-label="Your Hand"></div>
+    </section>
+  </main>
+
+  <div class="modal" id="uno-color-modal" hidden>
+    <div class="glass modal-card" style="max-width:360px;">
+      <h2>🎨 Pick a Wild Color</h2>
+      <div class="color-pick-grid">
+        <button class="btn uno-red" id="pick-red" type="button">🔴 Red</button>
+        <button class="btn uno-blue" id="pick-blue" type="button">🔵 Blue</button>
+        <button class="btn uno-green" id="pick-green" type="button">🟢 Green</button>
+        <button class="btn uno-yellow" id="pick-yellow" type="button">🟡 Yellow</button>
+      </div>
+      <button class="btn btn-ghost" id="pick-cancel" type="button" style="width:100%; margin-top:10px;">Cancel</button>
+    </div>
+  </div>
+
+  <div class="modal" id="uno-win-modal" hidden>
+    <div class="glass modal-card">
+      <div class="trophy">🃏</div>
+      <h2 id="uno-win-title">UNO Winner!</h2>
+      <p id="uno-win-sub" style="color: var(--ink-soft); margin-bottom: 18px;">Great match!</p>
+      <div class="modal-actions">
+        <button class="btn btn-play" id="btn-uno-again" type="button">▶ Play Again</button>
+        <a class="btn" href="/#/home" target="_top">🏠 Hub</a>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/uno/main.js?v=20261124153429"></script>
+  <script type="module" src="./js/core/shell.js"></script>
+</body>
+</html>
