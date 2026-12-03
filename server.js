@@ -138,7 +138,64 @@ async function adminGamesList(q) {
   if (error) throw error;
   return (data || []).map(g => ({ ...g, unpublished: !!g.unpublished, featured: !!g.featured || featuredGames.has(g.id) }));
 }
-async function discoverGames(q) {
+// ---------- u173: cached game list (cuts Supabase egress) ----------
+// The lobby used to pull EVERY game row (whole worlds + base64 thumbnails,
+// ~7 MB) from Supabase on every open. Now the server keeps a light list in
+// memory (names/stats only, refreshed at most every 5 min or right after a
+// game write) and serves thumbnails itself from /api/thumb/<id>, fetched from
+// Supabase once per game and cached by the browser forever (?v=hash).
+const GL_TTL = 5 * 60 * 1000;
+const gl = { rows: null, at: 0, busy: null, cols: ['id', 'name', 'creator', 'visits', 'likes', 'dislikes', 'updated', 'max_players', 'featured', 'unpublished', 'status', 'icon'] };
+const thumbs = new Map(); // id -> { v, data } (data null = no thumbnail)
+function thumbHash(t) { return crypto.createHash('md5').update(t).digest('hex').slice(0, 10); }
+function setThumb(id, t) { thumbs.set(id, t ? { v: thumbHash(t), data: t } : { v: null, data: null }); }
+async function loadLightGames() {
+  for (let i = 0; i < 8; i++) {
+    const sel = gl.cols.join(',') + ',sky:world->>sky,twoUi:world->twoUi';
+    const { data, error } = await supabase.from('games').select(sel);
+    if (!error) return data || [];
+    const m = /games\.(\w+)/.exec(error.message || '') || /'(\w+)' column/.exec(error.message || '');
+    if (m && gl.cols.includes(m[1]) && m[1] !== 'id') { gl.cols = gl.cols.filter(c => c !== m[1]); continue; }
+    throw new Error(error.message);
+  }
+  throw new Error('game list: too many column retries');
+}
+async function refreshGameList() {
+  const rows = (await loadLightGames()).map(r => ({ ...r, world: { sky: r.sky, twoUi: r.twoUi } }));
+  const need = rows.filter(r => !thumbs.has(r.id)).map(r => r.id);
+  for (let i = 0; i < need.length; i += 40) {
+    const ids = need.slice(i, i + 40);
+    const { data } = await supabase.from('games').select('id,thumbnail').in('id', ids);
+    const got = new Map((data || []).map(d => [d.id, d.thumbnail]));
+    for (const id of ids) setThumb(id, got.get(id) || null);
+  }
+  gl.rows = rows; gl.at = Date.now();
+}
+async function cachedGames() {
+  if (gl.rows && Date.now() - gl.at < GL_TTL) return gl.rows;
+  if (!gl.busy) gl.busy = refreshGameList().finally(() => { gl.busy = null; });
+  try { await gl.busy; } catch (e) { if (!gl.rows) throw e; console.error('game list refresh failed:', e.message); }
+  return gl.rows;
+}
+function thumbUrl(id, host) {
+  const t = thumbs.get(id);
+  if (!t || !t.data) return null;
+  return `https://${host || 'funtopia.zaydshub.com'}/api/thumb/${encodeURIComponent(id)}?v=${t.v}`;
+}
+async function discoverGames(q, host) {
+  try {
+    const rows = await cachedGames();
+    const qq = String(q || '').toLowerCase();
+    return rows
+      .filter(g => !g.unpublished && (g.status === undefined || g.status === null || g.status === 'approved'))
+      .filter(g => !qq || String(g.name || '').toLowerCase().includes(qq) || String(g.creator || '').toLowerCase().includes(qq))
+      .map(g => ({ ...gameSummary(g), thumbnail: thumbUrl(g.id, host) }));
+  } catch (e) {
+    console.error('cached game list failed, using direct query:', e.message);
+    return discoverGamesDirect(q);
+  }
+}
+async function discoverGamesDirect(q) {
   const run = async filtered => {
     let query = supabase.from('games').select('*');
     if (filtered) query = query.eq('unpublished', false);
@@ -371,6 +428,27 @@ app.use('/api', (req, res, next) => {
   next();
 });
 app.use(express.json({ limit: '8mb' }));
+// u173: any game write refreshes the cached list on the next lobby load.
+app.use('/api/games', (req, res, next) => {
+  if (req.method !== 'GET' && !/\/(visit|vote|favorite|thumbnail)$/.test(req.path)) {
+    res.on('finish', () => { gl.at = 0; const id = req.path.split('/')[1]; if (id && req.method !== 'POST') thumbs.delete(id); });
+  }
+  next();
+});
+app.get('/api/thumb/:id', async (req, res) => {
+  const id = String(req.params.id || '').slice(0, 80);
+  let t = thumbs.get(id);
+  if (!t) {
+    const { data } = await supabase.from('games').select('id,thumbnail').eq('id', id).maybeSingle();
+    if (!data) return res.status(404).end();
+    setThumb(id, data.thumbnail || null); t = thumbs.get(id);
+  }
+  if (!t.data) return res.status(404).end();
+  const m = /^data:([\w.+\/-]+);base64,(.*)$/s.exec(t.data);
+  res.set('Cache-Control', 'public, max-age=31536000, immutable');
+  if (!m) return /^https?:\/\//.test(t.data) ? res.redirect(t.data) : res.status(404).end();
+  res.type(m[1]).send(Buffer.from(m[2], 'base64'));
+});
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1h' }));
 app.use('/three', express.static(path.join(__dirname, 'node_modules/three'), { maxAge: '1y', immutable: true }));
 app.get('/health', (req, res) => { res.set('Access-Control-Allow-Origin', '*'); res.json({ ok: true }); });
@@ -422,8 +500,20 @@ app.use((req, res, next) => {
   catch { res.sendFile(path.join(__dirname, 'public', 'index.html')); }
 });
 
+// u173: read-only polls (news, hacker event, player count, party, notifications...)
+// fire every few seconds per open tab; reuse the signed-in user for 30s
+// instead of re-reading the session + full user row from Supabase each time.
+// Every write/other request still reads fresh (and refreshes this cache).
+const AUTH_TTL = 30 * 1000;
+const authCache = new Map(); // token -> { user, acting, at }
+const POLL_GETS = new Set(['/api/news', '/api/hacker/event', '/api/hacker/online', '/api/player-count', '/api/event/party', '/api/site', '/api/notifications', '/api/party']);
+setInterval(() => { const now = Date.now(); for (const [k, v] of authCache) if (now - v.at > AUTH_TTL) authCache.delete(k); }, 60 * 1000).unref?.();
 async function auth(req, res, next) {
   const tok = (req.headers.authorization || '').replace('Bearer ', '');
+  if (tok && req.method === 'GET' && POLL_GETS.has(req.path)) {
+    const c = authCache.get(tok);
+    if (c && Date.now() - c.at < AUTH_TTL) { req.user = c.user; req.actingParent = c.acting; touch(c.user.name); return next(); }
+  }
   // Parent-acting sessions: read the acting_parent flag with the session
   // row when the column exists (graceful probe — see parent.js).
   const cols = (await actingParentCol()) ? 'username,acting_parent' : 'username';
@@ -441,6 +531,7 @@ async function auth(req, res, next) {
   // account (column when it exists, in-memory map otherwise). Null for a
   // normal sign-in. Guards below (password, birthday, ...) read this.
   req.actingParent = session.acting_parent || actingSessions.get(tok) || null;
+  authCache.set(tok, { user, acting: req.actingParent, at: Date.now() });
   touch(req.user.name);
   next();
 }
@@ -631,6 +722,7 @@ app.post('/api/logout', auth, async (req, res) => {
   const tok = (req.headers.authorization || '').replace('Bearer ', '');
   await supabase.from('sessions').delete().eq('token', tok);
   clearActingSession(tok);
+  authCache.delete(tok);
   res.json({ ok: true });
 });
 
@@ -1922,7 +2014,7 @@ app.delete('/api/friends/:name', auth, async (req, res) => {
 
 app.get('/api/games', auth, async (req, res) => {
   const q = key(String(req.query.q || ''));
-  const list = await discoverGames(q);
+  const list = await discoverGames(q, req.get('host'));
   list.sort((a, b) => ((b.featured ? 1 : 0) - (a.featured ? 1 : 0)) || (b.playing - a.playing) || (b.visits - a.visits));
   res.json(list);
 });
@@ -2026,6 +2118,7 @@ app.post('/api/games/:id/thumbnail', auth, async (req, res) => {
   if (!g.thumbnail || key(g.creator) === key(req.user.name)) {
     const thumb = validThumb(req.body?.thumbnail);
     await supabase.from('games').update({ thumbnail: thumb }).eq('id', g.id);
+    setThumb(g.id, thumb || null);
   }
   res.json({ ok: true });
 });
