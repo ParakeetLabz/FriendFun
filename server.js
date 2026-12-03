@@ -260,7 +260,7 @@ async function seed() {
 }
 
 seed().catch(console.error);
-seedDashblox(supabase).catch(e => console.warn('[dashblox] seed failed:', e.message));
+seedDashblox(supabase).then(() => { gl.at = 0; }).catch(e => console.warn('[dashblox] cleanup failed:', e.message));
 
 // presence
 const presence = new Map();
@@ -449,6 +449,7 @@ app.get('/api/thumb/:id', async (req, res) => {
   if (!m) return /^https?:\/\//.test(t.data) ? res.redirect(t.data) : res.status(404).end();
   res.type(m[1]).send(Buffer.from(m[2], 'base64'));
 });
+app.use('/dashblox', (req, res) => res.status(404).send('Not found')); // u175: DashBlox games removed
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1h' }));
 app.use('/three', express.static(path.join(__dirname, 'node_modules/three'), { maxAge: '1y', immutable: true }));
 app.get('/health', (req, res) => { res.set('Access-Control-Allow-Origin', '*'); res.json({ ok: true }); });
