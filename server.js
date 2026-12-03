@@ -10,6 +10,7 @@ import { createSuggestions } from './suggestions.js';
 import { createCalling } from './calling.js';
 import { createVerify } from './verify.js';
 import { linkParentChild } from './family.js';
+import { seedDashblox } from './dashblox.js';
 import { actingParentCol, actingSessions, clearActingSession, forbidActing, dmsActingCol } from './parent.js';
 import { createGameVerify } from './gameverify.js';
 import { createForums } from './forums.js';
@@ -202,6 +203,7 @@ async function seed() {
 }
 
 seed().catch(console.error);
+seedDashblox(supabase).catch(e => console.warn('[dashblox] seed failed:', e.message));
 
 // presence
 const presence = new Map();

@@ -1190,6 +1190,15 @@ async function playPage(id, server, autoVoice) {
   me = await api('GET', '/api/me');
   const wasOverlay = overlayMode;
   if (wasOverlay) app.classList.add('fullscreen'); else app.className = 'fullscreen';
+  // DashBlox game (u171): its own page, played full-screen in a frame.
+  if (g.world?.dashblox && /^[a-z0-9_-]+$/.test(g.world.dashblox)) {
+    api('POST', `/api/games/${id}/visit`).catch(() => {});
+    app.innerHTML = `<div class="play-container" style="position:fixed;inset:0;background:#0b1021;z-index:50"><iframe src="/dashblox/${g.world.dashblox}.html" style="width:100%;height:100%;border:0;display:block" allow="fullscreen; autoplay; gamepad; clipboard-write"></iframe><button class="btn dbx-exit" style="position:absolute;top:10px;left:10px;z-index:2;padding:6px 12px;border-radius:10px">← FunTopia</button></div>`;
+    const exit = () => { cleanup = null; if (wasOverlay && window.__closeLobbyOverlay) window.__closeLobbyOverlay(); else history.length > 1 ? history.back() : (location.hash = '#/home'); };
+    app.querySelector('.dbx-exit').onclick = exit;
+    cleanup = () => {};
+    return;
+  }
   // 2UI game: GUI-only, no 3D world — play it in the interface itself.
   if (g.world?.twoUi) {
     api('POST', `/api/games/${id}/visit`).catch(() => {});
