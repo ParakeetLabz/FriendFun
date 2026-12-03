@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DashBlox — Home</title>
+  <meta name="description" content="Your DashBlox home: play with friends, shop the Marketplace, build worlds, and customize your avatar.">
+  <meta name="theme-color" content="#0b1020">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@600;700&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/common.css?v=202611301700">
+  <link rel="stylesheet" href="css/home.css?v=202612021840">
+  <script type="importmap">
+  { "imports": { "three": "./js/vendor/three.module.js" } }
+  </script>
+</head>
+<body>
+  <canvas id="bg-squares-canvas" aria-hidden="true"></canvas>
+  <header class="topbar glass" id="hub-top">
+    <div class="brand-cluster">
+      <a href="#hub-top" class="brand" aria-label="DashBlox Home">
+        <span class="mini-logo"></span>
+        <div class="brand-col">
+          <span class="brand-main">DashBlox</span>
+          <span class="brand-sub">UNIVERSE</span>
+        </div>
+      </a>
+    </div>
+
+    <nav aria-label="Primary Hub Navigation">
+      <a href="#discover" class="active" data-nav-sec="discover">🎮 Experiences</a>
+      <a href="#friends" data-nav-sec="friends">💬 Plaza</a>
+      <a href="#leaderboards" data-nav-sec="leaderboards">🏆 Ranks</a>
+      <a href="#marketplace" data-nav-sec="marketplace">🛍️ Shop</a>
+      <a href="#locker" data-nav-sec="locker">🎒 Locker</a>
+      <a href="#avatar" data-nav-sec="avatar">🎨 Avatar</a>
+      <a href="links.html">🔗 Links</a>
+      <details class="nav-more" id="nav-more-details">
+        <summary class="nav-more-btn" id="btn-nav-more" aria-label="More hub sections" aria-expanded="false" aria-controls="nav-more-menu">More ▾</summary>
+        <div class="nav-more-menu glass" id="nav-more-menu">
+          <a href="#trophies" data-nav-sec="trophies">🏅 Badges</a>
+          <a href="education.html">🎓 Academy</a>
+          <a href="links.html">🔗 Links</a>
+          <a href="chat.html">💬 Chat</a>
+          <a href="changelog.html">📋 v2.2 Notes</a>
+          <div class="nav-more-status"><span class="live-dot"></span><span id="world-count-badge">42 Worlds Online</span></div>
+        </div>
+      </details>
+    </nav>
+
+    <div class="top-right">
+      <button class="btn btn-cmd-trigger" id="btn-cmd-open" type="button" title="Quick Jump &amp; Search (Ctrl+K or /)" aria-label="Open Quick Jump Command Palette">
+        <span>🔍</span>
+        <span class="cmd-trigger-lbl">Search</span>
+        <kbd class="cmd-kbd">⌘K</kbd>
+      </button>
+      <button class="coins coins-btn" id="btn-top-coins" type="button" title="Your DashBitz Balance — Click to open Marketplace">
+        <span class="coin-icon"></span>
+        <span id="coin-count">0</span>
+        <span class="coin-label">DashBitz</span>
+      </button>
+      <button class="btn btn-icon-top" id="btn-top-wheel" type="button" title="Spin Daily Prize Wheel" aria-label="Spin Daily Prize Wheel">🎡<span class="nav-notify-dot" id="wheel-notify-dot" hidden></span></button>
+      <details class="user-menu" id="user-menu-details">
+        <summary class="user-chip" id="btn-user-menu" aria-label="Account and Settings Menu" aria-expanded="false" aria-controls="user-menu-dropdown">
+          <span class="avatar-dot" id="avatar-dot"></span>
+          <span class="user-name-txt" id="user-name">Player</span>
+          <span class="user-lvl-chip" id="top-user-lvl">Lv.1</span>
+          <span class="admin-badge" id="admin-badge" hidden>ADMIN</span>
+          <span class="user-caret" aria-hidden="true">▾</span>
+        </summary>
+        <div class="user-menu-dropdown glass" id="user-menu-dropdown">
+          <div class="user-menu-meta" id="account-count-pill" title="Total DashBlox Accounts">
+            <span>👥</span>
+            <span><strong id="account-count">1</strong> Players</span>
+          </div>
+          <a href="#avatar" class="user-menu-item">🎨 Customize Avatar</a>
+          <button class="user-menu-item" id="btn-bg-theme" type="button">🖼️ Background Theme</button>
+          <button class="user-menu-item" id="btn-mac-theme" type="button">🖥️ Classic Mac 1984 Mode</button>
+          <button class="user-menu-item" id="btn-settings-open" type="button">⚙️ Game &amp; 3D Settings</button>
+          <button class="user-menu-item user-menu-admin" id="btn-admin-open" type="button" hidden>🛡️ Admin Panel</button>
+          <div class="user-menu-sep" role="separator"></div>
+          <button class="user-menu-item user-menu-danger" id="btn-logout" type="button">🚪 Log Out</button>
+        </div>
+      </details>
+      <button class="btn btn-ghost mobile-drawer-btn" id="btn-mobile-drawer-open" type="button" aria-label="Open Navigation Menu" aria-expanded="false" aria-controls="mobile-nav-drawer">☰</button>
+    </div>
+    <div class="topbar-progress" aria-hidden="true"><div id="topbar-progress-fill"></div></div>
+  </header>
+
+  <!-- Stitch Mobile Slide-Out Navigation Drawer -->
+  <div id="mobile-nav-drawer" class="mobile-drawer" role="dialog" aria-modal="true" aria-label="Navigation Menu" hidden>
+    <div class="mobile-drawer-backdrop" id="mobile-drawer-backdrop"></div>
+    <aside class="mobile-drawer-panel glass" aria-label="Mobile Navigation">
+      <div class="md-head">
+        <div class="brand"><span class="mini-logo"></span><div class="brand-col"><span class="brand-main">DashBlox</span><span class="brand-sub">UNIVERSE</span></div></div>
+        <button class="btn btn-ghost btn-sm" id="btn-mobile-drawer-close" type="button" aria-label="Close Menu">✕</button>
+      </div>
+      <div class="md-profile-card">
+        <div class="md-profile-left">
+          <span class="avatar-dot" id="md-avatar-dot"></span>
+          <div class="md-profile-meta">
+            <strong id="md-user-name">Player</strong>
+            <span id="md-user-level">Lv. 1 Explorer</span>
+          </div>
+        </div>
+        <div class="coins"><span class="coin-icon"></span><span id="md-coin-count">0</span></div>
+      </div>
+      <div class="md-status">
+        <span class="live-dot"></span>
+        <span>All <span data-world-count>40</span> Worlds Online • v2.2</span>
+      </div>
+      <div class="md-nav">
+        <a href="#discover" class="md-link active" data-nav-sec="discover">🎮 31 Experiences</a>
+        <a href="#friends" class="md-link" data-nav-sec="friends">💬 Live Community Plaza</a>
+        <a href="#leaderboards" class="md-link" data-nav-sec="leaderboards">🏆 Global Leaderboards</a>
+        <a href="#trophies" class="md-link" data-nav-sec="trophies">🏅 Badge &amp; Trophy Vault</a>
+        <a href="#marketplace" class="md-link" data-nav-sec="marketplace">🛍️ Marketplace &amp; Daily Drops</a>
+        <a href="#locker" class="md-link" data-nav-sec="locker">🎒 Locker &amp; Wardrobe</a>
+        <a href="#avatar" class="md-link" data-nav-sec="avatar">🎨 3D Avatar Studio</a>
+        <a href="education.html" class="md-link">🎓 DashBlox Academy</a>
+        <a href="chat.html" class="md-link">💬 Global Chat</a>
+        <a href="changelog.html" class="md-link">📋 Patch Notes v2.2</a>
+      </div>
+      <div class="md-footer">
+        <button class="btn btn-play" id="md-btn-cmd" type="button">🔍 Quick Jump to Any World</button>
+        <button class="btn btn-invite" id="md-btn-invite" type="button">🎁 Invite Friends (+150 DB)</button>
+        <button class="btn btn-wheel" id="md-btn-wheel" type="button">🎡 Spin Daily Wheel</button>
+        <div class="md-footer-row">
+          <button class="btn btn-ghost" id="md-btn-settings" type="button">⚙️ Settings</button>
+          <button class="btn btn-ghost" id="md-btn-logout" type="button">🚪 Log Out</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <main>
+    <section class="welcome glass">
+      <div class="welcome-cockpit-left">
+        <a class="cockpit-avatar-box" id="cockpit-avatar-box" href="#avatar" title="Customize Avatar" aria-label="Customize Avatar">
+          <span class="cockpit-avatar-initial" id="cockpit-avatar-initial">P</span>
+          <span class="cockpit-live-pill">LIVE</span>
+        </a>
+        <div class="welcome-info">
+          <div class="welcome-title-row">
+            <h1>Hey, <span id="welcome-name">Player</span>!</h1>
+            <span class="cockpit-role-pill" id="cockpit-role-pill">EXPLORER</span>
+          </div>
+          <p>Jump into a game with friends or grab new gear in the Marketplace.</p>
+          <button id="hub-quip-pill" type="button" class="hub-quip-pill" title="Click for another DashBlox Arcade Fortune">💬 Loading arcade fortune…</button>
+          <div class="guest-mode-pill" id="guest-mode-pill" hidden>
+            <span>👋 Guest Mode — Progress saves on this device. Sign up anytime to save to the cloud!</span>
+            <button class="btn btn-ghost btn-sm" id="btn-guest-signup" type="button">Create Free Account</button>
+          </div>
+          <div class="welcome-progress-row">
+            <div class="xp-progress-wrap">
+              <div class="xp-progress-head">
+                <span id="xp-label">Lv. 1 • 0 / 100 XP</span>
+              </div>
+              <div class="xp-progress-track"><div id="xp-bar" style="width:0%"></div></div>
+            </div>
+            <div class="streak-badges" id="streak-badges" aria-label="7-Day Login Streak"></div>
+          </div>
+        </div>
+      </div>
+      <div class="welcome-btns">
+        <button class="btn btn-invite" id="btn-open-invite" type="button">🎁 Invite (+150 DB)</button>
+        <button class="btn btn-token" id="btn-open-tokens" type="button">🪙 Tokens</button>
+        <button class="btn btn-wheel" id="btn-open-wheel" type="button">🎡 Daily Wheel</button>
+        <button class="btn btn-daily" id="btn-daily" type="button">🎁 Claim +25 DashBitz</button>
+      </div>
+    </section>
+
+    <section id="start-here-banner" class="start-here-banner glass">
+      <div class="sh-head">
+        <div>
+          <h2>New to DashBlox? Start Here!</h2>
+          <p>Pick a starter world to earn your first DashBitz, then customize your avatar &amp; spin the Daily Wheel.</p>
+        </div>
+        <button class="sh-close" id="start-here-close" type="button" aria-label="Dismiss Start Here">✕</button>
+      </div>
+      <div class="sh-picks">
+        <a class="sh-pick" href="play.html"><div class="sh-pick-top"><span class="sh-pick-ico">⚡</span><span class="sh-pick-tag tag-green">👍 96%</span></div><div><strong>Mega Obby</strong><span>5 floating stages • Beginner friendly</span></div><span class="sh-pick-cta">Play Now →</span></a>
+        <a class="sh-pick" href="ruins.html"><div class="sh-pick-top"><span class="sh-pick-ico">⚔️</span><span class="sh-pick-tag tag-cyan">✨ NEW</span></div><div><strong>Skyfall Ruins</strong><span>3D Arena Roguelike • Fast action</span></div><span class="sh-pick-cta">Enter Ruins →</span></a>
+        <a class="sh-pick" href="merge.html"><div class="sh-pick-top"><span class="sh-pick-ico">🪖</span><span class="sh-pick-tag tag-slate">6 Tiers</span></div><div><strong>Merge a Soldier</strong><span>3D Base Defense &amp; Raids • Titan Mechs</span></div><span class="sh-pick-cta">Deploy →</span></a>
+        <a class="sh-pick" href="education.html"><div class="sh-pick-top"><span class="sh-pick-ico">🎓</span><span class="sh-pick-tag tag-gold">Instant Bitz</span></div><div><strong>Education Mode</strong><span>Quick quizzes • Instant DashBitz</span></div><span class="sh-pick-cta">Start Quiz →</span></a>
+      </div>
+    </section>
+
+    <div id="starter-adventure" class="starter-card glass"></div>
+    <div id="jump-back-in" class="jump-card glass" hidden></div>
+
+    <aside class="partner-ad-banner glass" aria-label="BlockVerse Partner Ad">
+      <div style="min-width:0;flex:1;">
+        <span class="partner-ad-tag">SPONSORED • FEATURED PARTNER</span>
+        <strong style="display:block;font-size:1.05rem;color:#fff;">Play BlockVerse! — Jump into 3D worlds &amp; adventures at blockverse-one.vercel.app</strong>
+        <span style="font-size:.84rem;color:var(--text-secondary);">Explore another voxel universe packed with worlds, minigames &amp; friends.</span>
+      </div>
+      <a class="btn btn-play" href="https://blockverse-one.vercel.app/" target="_blank" rel="noopener noreferrer">Visit BlockVerse →</a>
+    </aside>
+
+
+    <section id="friends" class="friends-section">
+      <div class="section-head">
+        <h2>Friends &amp; Live Plaza <span class="count-pill" id="friends-online-count">0 friends online</span> <span class="count-pill plaza-pill" id="plaza-online-count">🟢 1 in Plaza</span></h2>
+        <div class="friends-actions">
+          <button class="btn btn-ghost active" id="btn-toggle-cursors" type="button" title="See live cursors of players browsing the Hub">🖱️ Live Cursors: ON</button>
+          <button class="btn btn-ghost" id="btn-copy-invite" type="button" title="Copy room invite link">🔗 Invite Link</button>
+          <form id="add-friend-form" class="add-friend">
+            <input id="add-friend-input" placeholder="Add friend username…" maxlength="20" aria-label="Add friend username">
+            <button class="btn" type="submit">+ Add</button>
+          </form>
+        </div>
+      </div>
+      <div class="friend-msg" id="friend-msg"></div>
+      <div class="friends-strip" id="friends-strip"></div>
+
+      <div class="invite-banner glass" id="plaza-invite-banner">
+        <div class="ib-left">
+          <span class="ib-badge">🚀 VIRAL SQUAD BONUS</span>
+          <h3>Invite Friends &amp; Earn +150 DashBitz + Exclusive Cosmetics!</h3>
+          <p>Friends get <b>+100 DashBitz</b>, <b>+50 XP</b> &amp; an <b>Uncommon Token</b>. You get <b>+150 DB</b>, <b>+75 XP</b>, a <b>Rare Token</b> &amp; unlock the <b>Galaxy Fox Pet</b>!</p>
+        </div>
+        <div class="ib-actions">
+          <button class="btn btn-invite" id="ib-open-btn" type="button">🎁 Open Invite Hub</button>
+          <button class="btn btn-ghost" id="ib-copy-btn" type="button">📋 Copy My Link</button>
+        </div>
+      </div>
+
+      <div class="plaza-grid">
+        <div class="plaza-chat-card glass">
+          <div class="plaza-card-head">
+            <div>
+              <h3>Global Plaza Chat <span style="font-size:.72rem;font-weight:700;color:#86efac;background:rgba(34,197,94,.14);border:1px solid rgba(34,197,94,.35);padding:2px 8px;border-radius:999px;vertical-align:middle;margin-left:6px;">🛡️ DashGuard</span></h3>
+              <p>Chat live with players across the Hub &amp; all <span data-world-count>30</span> DashBlox worlds</p>
+            </div>
+            <div class="plaza-quick-bar" id="plaza-quick-bar">
+              <button class="pill-btn plaza-emote-btn" type="button" data-plaza-msg="👋 Hey DashBlox!">👋 Wave</button>
+              <button class="pill-btn plaza-emote-btn" type="button" data-plaza-msg="🏆 Anyone up for a race or duel?">🏆 LFG</button>
+              <button class="pill-btn plaza-emote-btn" type="button" data-plaza-msg="🔥 GG!">🔥 GG</button>
+              <button class="pill-btn plaza-emote-btn" type="button" data-plaza-msg="🎉 Let's go!">🎉 Hype</button>
+            </div>
+          </div>
+          <div class="plaza-chat-tabs" id="plaza-chat-tabs" role="tablist" aria-label="Chat Channels">
+            <button type="button" class="pill-btn active" data-chat-chan="lobby" role="tab" aria-selected="true">💬 Global Plaza</button>
+          </div>
+          <div class="plaza-chat-log" id="plaza-chat-log" aria-live="polite"></div>
+          <form class="plaza-chat-form" id="plaza-chat-form" autocomplete="off">
+            <input id="plaza-video-input" type="file" accept="video/*" hidden aria-label="Upload video to chat">
+            <button class="btn btn-ghost btn-sm" id="btn-plaza-video" type="button" title="Upload Video to Chat">🎬</button>
+            <input id="plaza-chat-input" type="text" maxlength="160" placeholder="Say something to the DashBlox Plaza… (Press Enter)" aria-label="Plaza chat message">
+            <button class="btn btn-play" type="submit">Send</button>
+          </form>
+        </div>
+
+        <div class="plaza-side-col">
+          <div class="plaza-online-card glass">
+            <div class="plaza-card-head">
+              <h3>Active Players Now</h3>
+              <span class="count-pill" id="plaza-active-pill">1 online</span>
+            </div>
+            <div class="plaza-online-list" id="plaza-online-list"></div>
+          </div>
+
+          <div class="plaza-feed-card glass">
+            <div class="plaza-card-head">
+              <h3>Live World Feed</h3>
+              <span class="plaza-feed-live">LIVE</span>
+            </div>
+            <div class="plaza-feed-list" id="plaza-feed-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stitch 12-Col Split: Experiences Catalog (Left) + Live Intel Sidebar (Right) -->
+    <div class="stitch-hub-split">
+      <div class="stitch-hub-main">
+        <section id="discover">
+          <div class="section-head">
+            <h2>Experiences</h2>
+            <div class="discover-controls">
+              <input id="discover-search" class="discover-search" type="search" placeholder="Search 42 experiences… (Press /)" maxlength="40" aria-label="Search experiences"><select id="discover-sort" class="market-select discover-sort" aria-label="Sort experiences"><option value="featured">Sort: Featured</option><option value="new">Newest First</option><option value="az">A → Z</option><option value="played">Most Played</option></select>
+              <button id="btn-surprise" class="btn btn-daily" type="button">🎲 Surprise Me!</button>
+            </div>
+          </div>
+          <div class="discover-tabs" id="discover-tabs" role="tablist" aria-label="Experience categories">
+            <button class="pill-btn active" data-cat="all" type="button" role="tab" aria-selected="true">All (40)</button>
+            <button class="pill-btn" data-cat="fav" type="button" id="tab-favorites" role="tab" aria-selected="false">⭐ Favorites <span id="fav-count-pill" class="tab-count"></span></button>
+            <button class="pill-btn" data-cat="3d" type="button" role="tab" aria-selected="false">🌍 3D Worlds</button>
+            <button class="pill-btn" data-cat="arena" type="button" role="tab" aria-selected="false">⚔️ Arena &amp; FPS</button>
+            <button class="pill-btn" data-cat="arcade" type="button" role="tab" aria-selected="false">🕹️ Arcade</button>
+            <button class="pill-btn" data-cat="multiplayer" type="button" role="tab" aria-selected="false">🌐 Multiplayer</button>
+            <button class="pill-btn" data-cat="2p" type="button" role="tab" aria-selected="false">👥 2P &amp; Co-op</button>
+            <button class="pill-btn" data-cat="cards" type="button" role="tab" aria-selected="false">🃏 Cards &amp; Brainy</button>
+            <button class="pill-btn" data-cat="edu" type="button" role="tab" aria-selected="false">🎓 Education</button>
+          </div>
+          <div class="grid" id="discover-grid">
+            <!-- Rendered dynamically from WORLDS_CATALOG in js/home.js -->
+            <div class="discover-empty" id="discover-empty" hidden>
+          <p>No experiences match your search or filter.</p>
+          <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+            <button class="btn btn-ghost btn-sm" id="btn-clear-filters" type="button">Reset Filters</button>
+            <button class="btn btn-daily btn-sm" id="btn-empty-surprise" type="button">🎲 Surprise Me!</button>
+          </div>
+        </div>
+      </div>
+    </section>
+      </div>
+
+      <!-- RIGHT: Stitch Live Intel Sidebar (4 Columns on Desktop) -->
+      <aside class="stitch-hub-sidebar" aria-label="Live Intel &amp; Progression Sidebar">
+        <section class="glass sidebar-widget team-crest-widget" id="team-crest-widget">
+          <div class="section-head">
+            <h2>Your Team</h2>
+            <span class="count-pill" id="team-crest-pill">Unassigned</span>
+          </div>
+          <div class="team-crest-head">
+            <div class="team-crest-badge" id="team-crest-badge">🛡️</div>
+            <div style="min-width:0;flex:1;">
+              <strong id="team-crest-name" style="display:block;font-size:1rem;">Take Personality Quiz</strong>
+              <span id="team-crest-motto" style="font-size:.78rem;color:var(--text-secondary);">Discover Red, Yellow, Green, or Blue Team!</span>
+            </div>
+          </div>
+          <div class="team-event-pill" id="team-friday-pill">Friday 6–10 PM CTF • +100 DB</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a href="ctf.html" class="btn btn-play btn-sm" id="btn-team-ctf" style="flex:1;">🚩 Play CTF</a>
+            <a href="teamlounge.html" class="btn btn-ghost btn-sm" style="flex:1;">🏰 Team Lounge</a>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-open-team-chat" style="flex:1;">💬 Team Chat</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-team-quiz-open">Take Quiz</button>
+          </div>
+        </section>
+
+        <section id="challenges" class="challenges-section glass sidebar-widget">
+          <div class="section-head">
+            <h2>Daily Challenges</h2>
+            <span class="reset-timer" id="daily-reset-timer">Resets in --:--:--</span>
+          </div>
+          <div class="challenges-grid" id="challenges-grid"></div>
+        </section>
+
+        <!-- Stitch Badge Vault SVG Ring Progress Summary Card -->
+        <div class="glass sidebar-widget badge-ring-widget">
+          <div class="section-head">
+            <h2>Badge Vault</h2>
+            <span class="count-pill" id="badge-ring-count">0 / 9 Unlocked</span>
+          </div>
+          <div class="badge-ring-row">
+            <div class="badge-ring-svg-wrap">
+              <svg class="badge-ring-svg" viewBox="0 0 36 36">
+                <circle class="ring-track" cx="18" cy="18" r="14" fill="none" stroke-width="3.2"></circle>
+                <circle class="ring-fill" id="badge-ring-circle" cx="18" cy="18" r="14" fill="none" stroke-width="3.2" stroke-dasharray="88" stroke-dashoffset="88"></circle>
+              </svg>
+              <span class="badge-ring-pct" id="badge-ring-pct">0%</span>
+            </div>
+            <div class="badge-ring-copy">
+              <strong id="badge-ring-title">Explorer Novice</strong>
+              <p>Unlock commemorative 3D voxel crests by completing worlds, streaks &amp; quizzes!</p>
+            </div>
+          </div>
+          <a href="#trophies" class="btn btn-ghost btn-sm" style="width:100%;">View All Badges &amp; Trophies →</a>
+        </div>
+
+        <!-- Stitch Quick Leaderboard Teaser Widget -->
+        <div class="glass sidebar-widget lb-teaser-widget">
+          <div class="section-head">
+            <h2>Top Worlds</h2>
+            <a href="#leaderboards" class="count-pill" style="color:var(--primary)">Full Rankings →</a>
+          </div>
+          <div class="lb-teaser-list">
+            <a href="play.html" class="lb-teaser-row"><span class="lbt-rank gold">1</span><span>⚡ Mega Obby</span><span class="lbt-tag">Speedrun</span></a>
+            <a href="ruins.html" class="lb-teaser-row"><span class="lbt-rank silver">2</span><span>⚔️ Skyfall Ruins</span><span class="lbt-tag">Roguelike</span></a>
+            <a href="merge.html" class="lb-teaser-row"><span class="lbt-rank bronze">3</span><span>🪖 Merge a Soldier</span><span class="lbt-tag">6 Tiers</span></a>
+            <a href="drive.html" class="lb-teaser-row"><span class="lbt-rank">4</span><span>🪪 Licensed to Drive</span><span class="lbt-tag">S+ Rank</span></a>
+            <a href="galaga.html" class="lb-teaser-row"><span class="lbt-rank">5</span><span>🚀 StarBuster: Twin-Wing</span><span class="lbt-tag">Arcade</span></a>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Stitch Featured Gear Drop Spotlight Banner -->
+    <section class="stitch-gear-spotlight glass" aria-label="Featured Gear Drop">
+      <div class="sgs-left">
+        <div class="sgs-icon">👑</div>
+        <div class="sgs-copy">
+          <div class="sgs-tags">
+            <span class="mf-tag">🔥 FEATURED DROP</span>
+            <span class="sgs-discount">Daily Items 20% OFF</span>
+          </div>
+          <h3>Royal Crown (24k DashBlox Gold)</h3>
+          <p>Rule the Mega Obby with gleaming 24k gold. Includes custom 3D particle emitter and Home display aura!</p>
+        </div>
+      </div>
+      <div class="sgs-right">
+        <div class="sgs-price">
+          <span class="sgs-old">75 DashBitz</span>
+          <strong class="sgs-new">60 DashBitz</strong>
+        </div>
+        <a href="#marketplace" class="btn btn-daily" id="sgs-inspect-link">View in Marketplace</a>
+      </div>
+    </section>
+
+    <section id="leaderboards" class="leaderboard-section glass">
+      <div class="section-head">
+        <div>
+          <h2>Global Leaderboards <span class="count-pill" id="lb-your-rank">Rank: --</span></h2>
+          <p class="lb-subtitle">Real-time cross-world rankings synced to the DashBlox Cloud</p>
+        </div>
+        <div class="lb-controls">
+          <select id="leaderboard-mode" class="market-select" aria-label="Leaderboard mode">
+            <option value="obby">⚡ Mega Obby (Fastest Time)</option>
+            <option value="labyrinth">🏛️ Giant Labyrinth</option>
+            <option value="ruins">⚔️ Skyfall Ruins</option>
+            <option value="tycoon">🏭 Sky-Forge Tycoon</option>
+            <option value="planet">🪐 Steal a Planet</option>
+            <option value="adoption">🐾 Dog Adoption Center</option>
+            <option value="rivals">🎯 RIVALS 1v1</option>
+            <option value="merge">🪖 Merge a Soldier</option>
+            <option value="race">🏎️ Turbo GP Racing</option>
+            <option value="drive">🪪 Licensed to Drive</option>
+            <option value="runner">⚡ Neon Pulse Runner</option>
+            <option value="geodash">🔺 Polygon Panic!</option>
+            <option value="flappy">🐤 Flap-Happy Bird</option>
+            <option value="galaga">🚀 StarBuster: Twin-Wing</option>
+            <option value="pacman">🟡 Chomp-Chomp Fever</option>
+            <option value="brickbreaker">🧱 Brick Breaker</option>
+            <option value="brawl">👾 Monster Brawl</option>
+            <option value="oregon">🐂 Dysentery Trail</option>
+            <option value="solitaire">🃏 Solo Stacker Cards</option>
+            <option value="poker">♠️ BluffBlox Hold'em</option>
+            <option value="education">🎓 DashBlox Academy</option>
+            <option value="td">🏰 Tower Defense</option>
+            <option value="uno">🃏 NO U! Card Chaos</option>
+            <option value="tetris">🧱 BlockDrop Panic!</option>
+            <option value="boggle">🔤 Word Scramble Blitz</option>
+            <option value="grandma">👵 Escape Grandma's House</option>
+            <option value="bendit">⚽ Bend It Like Jackson</option>
+            <option value="skate">🛹 Neon SkateBlox</option>
+            <option value="doom">🔥 DOOMBLOX (Score)</option>
+            <option value="forest">🌲 Campfire Cryptids: 99 Nights</option>
+            <option value="rps">✊ Ro-Sham-Bro! 1v1</option>
+            <option value="duckhunt">🦆 Quack Attack Arcade</option>
+            <option value="undertale">❤️ UNDERBLOX: Soul Arena</option>
+            <option value="streetkings">🥊 Street Kings: Pixel Brawl</option>
+            <option value="invaders">👾 StarBuster Armada</option>
+            <option value="pinball">🕹️ Neon Pinball</option>
+            <option value="othello">⚫ Reversi '84 (PearMac)</option>
+            <option value="dave">🕷️ Regular Dave</option>
+            <option value="crownfall">👑 Crownfall: Chess Roguelike</option>
+            <option value="paperboy">📰 Paper Route Blitz</option>
+            <option value="ctf">🚩 4-Team Capture the Flag</option>
+            <option value="ninja">🥷 Ninja Obstacle Course</option>
+            <option value="teamlounge">🏰 Team Lounge</option>
+            <option value="mayhem">💥 Crash King: Car Mayhem</option>
+            <option value="battalion">👽 Battalion: Alien Defense</option>
+            <option value="paperio">⭕ Circle.io: Territory Blitz</option>
+            <option value="realmfront">🗺️ RealmFront: Dominion</option>
+            <option value="archers">🏹 Ragdoll Archers: Sky Duel</option>
+            <option value="retrobowl">🏈 Pixel Bowl: Retro Gridiron</option>
+            <option value="seasonal">🗓️ Seasonal Obbys</option>
+            <option value="craft">🧪 Element Fusion: Infinite Craft</option>
+            <option value="school">🏫 School Playground &amp; Campus 3D</option>
+            <option value="ultrakill">🩸 ULTRA-BLOX</option>
+            <option value="marketblox">🎩 MarketBlox (Like Monopoly)</option>
+            <option value="bloxheads">☕ BloxHeads</option>
+            <option value="fnaf">🐻 Five Nights at Blox's</option>
+            <option value="amongblox">🚀 Among Blox: Space Impostor</option>
+            <option value="mall">🏬 Sky Mall &amp; Food Court 3D</option>
+            <option value="cybercity">🌆 Neon Cyber City 3D</option>
+            <option value="mansion">🏚️ Haunted Mansion 3D</option>
+            <option value="beach">🏖️ Tropical Beach &amp; Pier 3D</option>
+            <option value="battle2p">⚔️ 2P Battle Arena</option>
+            <option value="trembling">🏮 Trembling Earth: Beaumont County</option>
+            <option value="pool">🏖️ Sunset Pool Lounge</option>
+          </select>
+          <button class="btn btn-ghost" id="btn-lb-refresh" type="button" title="Refresh Leaderboard">↻ Refresh</button>
+          <a class="btn btn-play" id="btn-lb-play" href="play.html">▶ Play Mode</a>
+        </div>
+      </div>
+      <div class="lb-mode-pills" id="lb-mode-pills">
+        <button class="pill-btn active" type="button" data-lb-mode="obby">⚡ Obby</button>
+        <button class="pill-btn" type="button" data-lb-mode="labyrinth">🏛️ Labyrinth</button>
+        <button class="pill-btn" type="button" data-lb-mode="ruins">⚔️ Ruins</button>
+        <button class="pill-btn" type="button" data-lb-mode="tycoon">🏭 Tycoon</button>
+        <button class="pill-btn" type="button" data-lb-mode="planet">🪐 Planet</button>
+        <button class="pill-btn" type="button" data-lb-mode="rivals">🎯 Rivals</button>
+        <button class="pill-btn" type="button" data-lb-mode="race">🏎️ Turbo GP</button>
+        <button class="pill-btn" type="button" data-lb-mode="drive">🪪 Drive</button>
+        <button class="pill-btn" type="button" data-lb-mode="merge">🪖 Merge</button>
+        <button class="pill-btn" type="button" data-lb-mode="adoption">🐾 Adoption</button>
+        <button class="pill-btn" type="button" data-lb-mode="runner">⚡ Runner</button>
+        <button class="pill-btn" type="button" data-lb-mode="geodash">🔺 Polygon Panic</button>
+        <button class="pill-btn" type="button" data-lb-mode="flappy">🐤 Flap-Happy</button>
+        <button class="pill-btn" type="button" data-lb-mode="galaga">🚀 Twin-Wing</button>
+        <button class="pill-btn" type="button" data-lb-mode="pacman">🟡 Chomp-Chomp</button>
+        <button class="pill-btn" type="button" data-lb-mode="brickbreaker">🧱 Bricks</button>
+        <button class="pill-btn" type="button" data-lb-mode="brawl">👾 Brawl</button>
+        <button class="pill-btn" type="button" data-lb-mode="oregon">🐂 Dysentery Trail</button>
+        <button class="pill-btn" type="button" data-lb-mode="education">🎓 Academy</button>
+        <button class="pill-btn" type="button" data-lb-mode="td">🏰 Tower Def</button>
+        <button class="pill-btn" type="button" data-lb-mode="uno">🃏 NO U!</button>
+        <button class="pill-btn" type="button" data-lb-mode="tetris">🧱 BlockDrop</button>
+        <button class="pill-btn" type="button" data-lb-mode="boggle">🔤 Scramble</button>
+        <button class="pill-btn" type="button" data-lb-mode="grandma">👵 Grandma</button>
+        <button class="pill-btn" type="button" data-lb-mode="solitaire">🃏 Solo Stacker</button>
+        <button class="pill-btn" type="button" data-lb-mode="poker">♠️ BluffBlox</button>
+        <button class="pill-btn" type="button" data-lb-mode="bendit">⚽ Bend It</button>
+        <button class="pill-btn" type="button" data-lb-mode="skate">🛹 SkateBlox</button>
+        <button class="pill-btn" type="button" data-lb-mode="doom">🔥 DOOMBLOX</button>
+        <button class="pill-btn" type="button" data-lb-mode="forest">🌲 Cryptids</button>
+        <button class="pill-btn" type="button" data-lb-mode="rps">✊ Ro-Sham-Bro</button>
+        <button class="pill-btn" type="button" data-lb-mode="duckhunt">🦆 Quack Attack</button>
+        <button class="pill-btn" type="button" data-lb-mode="undertale">❤️ UNDERBLOX</button>
+        <button class="pill-btn" type="button" data-lb-mode="streetkings">🥊 Street Kings</button>
+        <button class="pill-btn" type="button" data-lb-mode="invaders">👾 StarBuster</button>
+        <button class="pill-btn" type="button" data-lb-mode="pinball">🕹️ Pinball</button>
+        <button class="pill-btn" type="button" data-lb-mode="othello">⚫ Reversi '84</button>
+        <button class="pill-btn" type="button" data-lb-mode="dave">🕷️ Regular Dave</button>
+        <button class="pill-btn" type="button" data-lb-mode="crownfall">👑 Crownfall</button>
+        <button class="pill-btn" type="button" data-lb-mode="paperboy">📰 Paper Route</button>
+        <button class="pill-btn" type="button" data-lb-mode="ctf">🚩 4-Team CTF</button>
+        <button class="pill-btn" type="button" data-lb-mode="battle2p">⚔️ 2P Battle</button>
+        <button class="pill-btn" type="button" data-lb-mode="trembling">🏮 Trembling Earth</button>
+        <button class="pill-btn" type="button" data-lb-mode="pool">🏖️ Pool Lounge</button>
+      </div>
+      <div id="leaderboard-podium" class="lb-podium"></div>
+      <ol id="leaderboard-list" class="lb-hub-list"></ol>
+    </section>
+
+    <section id="trophies" class="trophy-section glass">
+      <div class="section-head">
+        <h2>Player Trophy &amp; Badge Vault <span class="count-pill" id="badge-vault-count">0 / 9 Unlocked</span></h2>
+        <div class="trophy-progress-wrap">
+          <div class="trophy-progress-track"><div id="badge-vault-bar" style="width:0%"></div></div>
+        </div>
+      </div>
+      <div id="badge-vault-grid" class="badge-vault-grid"></div>
+    </section>
+
+    <section id="marketplace" class="market-section">
+      <div class="section-head">
+        <h2>Marketplace</h2>
+        <div class="market-controls">
+          <input id="market-search" class="market-search" placeholder="Search catalog…" maxlength="40" aria-label="Search marketplace items">
+          <select id="market-sort" class="market-select" aria-label="Sort items">
+            <option value="featured">Featured</option>
+            <option value="low">Price: Low → High</option>
+            <option value="high">Price: High → Low</option>
+            <option value="owned">Owned First</option>
+          </select>
+          <button class="pill-btn" id="market-inv-btn" type="button">🎒 Inventory</button>
+        </div>
+      </div>
+
+      <div class="market-featured glass" id="market-featured">
+        <div class="mf-left">
+          <span class="mf-tag">🔥 FEATURED DROP</span>
+          <h3>Royal Crown</h3>
+          <p>Rule the Mega Obby with gleaming 24k DashBlox gold. Includes 3D &amp; Home display!</p>
+          <div class="mf-actions">
+            <button class="btn btn-daily" id="mf-inspect" type="button">View Item — 60 DashBitz</button>
+          </div>
+        </div>
+        <div class="mf-art">👑</div>
+      </div>
+
+      <div class="daily-shop glass" id="daily-shop">
+        <div class="ds-head">
+          <div>
+            <h3>Daily Items <span class="sale-pill">20% OFF</span></h3>
+            <p>Rotating deals refresh every midnight!</p>
+          </div>
+          <span class="reset-timer" id="shop-reset-timer">Refreshes in --:--:--</span>
+        </div>
+        <div class="daily-grid" id="daily-grid"></div>
+      </div>
+
+      <div class="upgrades-box glass" id="upgrades-box">
+        <div class="ds-head">
+          <div>
+            <h3>Power Upgrades</h3>
+            <p>Boost your character inside Mega Obby &amp; Build Studio!</p>
+          </div>
+        </div>
+        <div class="upgrades-grid" id="upgrades-grid"></div>
+      </div>
+
+      <div class="market-tabs" id="market-tabs">
+        <button class="pill-btn active" data-cat="all" type="button">All (200)</button>
+        <button class="pill-btn" data-cat="weapon" type="button">⚔️ Weapons (60)</button>
+        <button class="pill-btn" data-cat="hat" type="button">Hats (30)</button>
+        <button class="pill-btn" data-cat="face" type="button">Face &amp; Shades (25)</button>
+        <button class="pill-btn" data-cat="back" type="button">Back Gear (25)</button>
+        <button class="pill-btn" data-cat="aura" type="button">Auras (25)</button>
+        <button class="pill-btn" data-cat="skin" type="button">👕 Clothing &amp; Skins (35)</button>
+        <button class="pill-btn" data-cat="hair" type="button">💇 Hair (9)</button>
+      </div>
+      <div class="market-grid" id="market-grid"></div>
+    </section>
+
+    <section id="locker" class="market-section" style="margin-bottom:26px;">
+      <div class="section-head">
+        <h2>🎒 My Locker <span class="count-pill" id="locker-count">0 owned</span></h2>
+        <div class="market-tools">
+          <a href="#avatar" class="btn btn-play">🎨 Edit Avatar Appearance</a>
+        </div>
+      </div>
+      <div class="cat-pills" id="locker-filters" style="margin-bottom:14px;">
+        <button class="pill-btn active" data-lslot="all" type="button">All Owned</button>
+        <button class="pill-btn" data-lslot="skin" type="button">👕 Skins</button>
+        <button class="pill-btn" data-lslot="hair" type="button">💇 Hair</button>
+        <button class="pill-btn" data-lslot="hat" type="button">🎩 Hats</button>
+        <button class="pill-btn" data-lslot="face" type="button">😎 Faces</button>
+        <button class="pill-btn" data-lslot="back" type="button">🪽 Back</button>
+        <button class="pill-btn" data-lslot="weapon" type="button">⚔️ Weapons</button>
+        <button class="pill-btn" data-lslot="aura" type="button">✨ Auras</button>
+        <button class="pill-btn" data-lslot="pet" type="button">🐾 Pets</button>
+      </div>
+      <div class="market-grid" id="locker-grid"></div>
+    </section>
+
+    <section id="avatar" class="avatar-section glass">
+      <div class="avatar-col-left">
+        <div class="avatar-stage" id="avatar-stage">
+          <div class="stage-toggle" role="group" aria-label="Preview mode">
+            <button type="button" id="btn-view-3d" class="active">3D</button>
+          </div>
+          <div class="avatar-aura" id="a-aura"></div>
+          <div class="avatar-preview" id="avatar-preview">
+            <div class="a-acc-back" id="a-acc-back"></div>
+            <div class="a-acc-hat" id="a-acc-hat"></div>
+            <div class="a-hair" id="a-hair"></div>
+            <div class="a-head" id="a-head">
+              <div class="a-brow l"></div><div class="a-brow r"></div>
+              <div class="a-eye l"><i></i></div><div class="a-eye r"><i></i></div>
+              <div class="a-acc-face" id="a-acc-face"></div>
+              <div class="a-smile"></div>
+            </div>
+            <div class="a-neck" id="a-neck"></div>
+            <div class="a-torso" id="a-torso"><div class="a-collar"></div><div class="a-belt"><i></i></div></div>
+            <div class="a-arm l" id="a-arm-l"><div class="a-hand"></div></div>
+            <div class="a-arm r" id="a-arm-r"><div class="a-hand"></div><div class="a-acc-weapon" id="a-acc-weapon"></div></div>
+            <div class="a-leg l" id="a-leg-l"><div class="a-shoe"></div></div>
+            <div class="a-leg r" id="a-leg-r"><div class="a-shoe"></div></div>
+            <div class="a-acc-pet" id="a-acc-pet" style="position:absolute; right:-30px; bottom:10px; font-size:1.75rem; filter:drop-shadow(0 3px 6px rgba(0,0,0,.45));"></div>
+          </div>
+          <div class="avatar-shadow" id="avatar-shadow"></div>
+          <div id="avatar-3d-wrap" hidden>
+            <canvas id="avatar-3d-canvas"></canvas>
+            <span class="stage-hint">Drag to rotate</span>
+          </div>
+        </div>
+        <div class="avatar-emote-bar" role="group" aria-label="Avatar Emotes">
+          <button type="button" class="pill-btn" data-emote="wave">👋 Wave</button>
+          <button type="button" class="pill-btn" data-emote="cheer">🏆 Cheer</button>
+          <button type="button" class="pill-btn" data-emote="spin">⚡ Spin</button>
+        </div>
+        <div class="avatar-loadout-strip" id="avatar-loadout-strip" aria-label="Equipped Gear"></div>
+      </div>
+      <div class="avatar-edit">
+        <h2>Your Avatar</h2>
+        <div class="field"><label for="display-name">Display Name</label><input id="display-name" maxlength="20"></div>
+        <label class="swatch-label">Hair Style</label>
+        <div class="hair-pills" id="hair-pills"></div>
+        <label class="swatch-label">Hair Color</label>
+        <div class="swatches" id="hair-swatches"></div>
+        <label class="swatch-label">Face Expression</label>
+        <div class="hair-pills" id="face-pills"></div>
+        <label class="swatch-label">Eye Color</label>
+        <div class="swatches" id="eye-swatches"></div>
+        <label class="swatch-label">Shirt Color</label>
+        <div class="swatches" id="swatches"></div>
+        <label class="swatch-label">Skin Tone</label>
+        <div class="swatches" id="skin-swatches"></div>
+        <label class="swatch-label">Pants Color</label>
+        <div class="swatches" id="pants-swatches"></div>
+        <label class="swatch-label">Shoe Color</label>
+        <div class="swatches" id="shoe-swatches"></div>
+        <label class="swatch-label">Saved Outfit Presets</label>
+        <div class="outfit-presets" id="outfit-presets"></div>
+        <div class="save-row">
+          <button class="btn btn-play" id="btn-save-avatar" type="button">💾 Save Avatar</button>
+          <button class="btn btn-ghost" id="btn-random-avatar" type="button" title="Randomize Avatar Colors &amp; Style">🎲 Randomize</button>
+          <span class="saved" id="saved-msg"></span>
+        </div>
+      </div>
+    </section>
+
+    <footer class="hub-footer glass" aria-label="DashBlox Footer">
+      <div class="hf-grid">
+        <div class="hf-col hf-col-brand">
+          <div class="brand"><span class="mini-logo"></span><div class="brand-col"><span class="brand-main">DashBlox</span><span class="brand-sub">UNIVERSE</span></div></div>
+          <p class="hf-desc">The modular 3D voxel &amp; arcade universe for creators, builders, and world explorers. Build anything, play together.</p>
+          <span class="count-pill" style="align-self:flex-start;">🟢 All <span data-world-count>40</span> Worlds Online • v2.2</span>
+        </div>
+        <div class="hf-col">
+          <h4>Universe</h4>
+          <a href="#discover"><span data-world-count>30</span> Experiences</a>
+          <a href="#marketplace">Marketplace &amp; Drops</a>
+          <a href="#avatar">3D Avatar Studio</a>
+          <a href="#trophies">Badges &amp; Trophies</a>
+        </div>
+        <div class="hf-col">
+          <h4>Creators &amp; Docs</h4>
+          <a href="play.html?mode=build">3D Build Studio</a>
+          <a href="education.html">DashBlox Academy</a>
+          <a href="#leaderboards">Global Leaderboards</a>
+          <a href="changelog.html">Release Notes v2.2</a>
+        </div>
+        <div class="hf-col">
+          <h4>Quick Actions</h4>
+          <a href="#friends">Live Community Plaza</a>
+          <a href="#wheel" id="footer-open-wheel">Daily Spin Wheel</a>
+          <a href="#settings" id="footer-open-settings">3D Realism Settings</a>
+          <a href="#hub-top" id="footer-back-top">↑ Back to Top</a>
+        </div>
+      </div>
+      <div class="hf-bottom">
+        <span>© 2026 DashBlox Universe • Powered by Realtime 3D Voxel Engine</span>
+        <div class="hf-bottom-links">
+          <a href="changelog.html">v2.2 Patch Notes</a>
+          <a href="education.html">Education Console</a>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <div class="friend-modal" id="friend-modal" hidden>
+    <div class="glass friend-modal-card">
+      <div class="fm-head">
+        <div class="fm-avatar" id="fm-avatar"></div>
+        <div>
+          <h3 id="fm-name">Friend</h3>
+          <span id="fm-status">Online</span>
+        </div>
+        <button class="btn btn-ghost fm-close" id="fm-close" type="button" aria-label="Close Friend Chat">✕</button>
+      </div>
+      <div class="fm-chat" id="fm-chat"></div>
+      <form class="fm-form" id="fm-form">
+        <input id="fm-input" placeholder="Say hi…" maxlength="80" autocomplete="off" aria-label="Message friend">
+        <button class="btn" type="submit">Send</button>
+      </form>
+      <div class="fm-actions">
+        <button class="btn btn-play" id="fm-join" type="button">▶ Join Game</button>
+        <button class="btn btn-ghost" id="fm-wave" type="button">👋 Wave</button>
+        <button class="btn danger" id="fm-remove" type="button">✕ Remove Friend</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="friend-modal" id="item-modal" hidden>
+    <div class="glass item-modal-card">
+      <button class="btn btn-ghost im-close" id="im-close" type="button" aria-label="Close Item Details">✕</button>
+      <div class="im-preview" id="im-preview">
+        <span class="rarity" id="im-rarity">rare</span>
+        <span class="im-icon" id="im-icon">👑</span>
+      </div>
+      <div class="im-info">
+        <h3 id="im-name">Item Name</h3>
+        <div class="im-creator" id="im-creator">by DashBlox Official</div>
+        <p id="im-desc">Item description</p>
+        <div class="im-stats" id="im-stats"></div>
+        <div class="im-actions">
+          <button class="btn btn-ghost" id="im-try" type="button">👀 Try On</button>
+          <button class="btn btn-play" id="im-buy" type="button">Buy</button>
+        </div>
+        <div class="im-msg" id="im-msg"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="friend-modal" id="wheel-modal" hidden>
+    <div class="glass wheel-modal-card">
+      <button class="btn btn-ghost im-close" id="wm-close" type="button" aria-label="Close Daily Prize Wheel">✕</button>
+      <h2>Daily Prize Wheel</h2>
+      <p class="wm-sub">Spin once every day for bonus DashBitz!</p>
+      <div class="wheel-wrap">
+        <div class="wheel-pointer">▼</div>
+        <canvas id="wheel-canvas" width="320" height="320"></canvas>
+      </div>
+      <div class="wm-result" id="wm-result">Ready to spin!</div>
+      <button class="btn btn-daily" id="wm-spin" type="button">Spin the Wheel!</button>
+    </div>
+  </div>
+
+  <div class="friend-modal" id="tokens-modal" hidden>
+    <div class="glass tokens-modal-card">
+      <button class="btn btn-ghost im-close" id="tm-close" type="button" aria-label="Close Wheel Tokens">✕</button>
+      <div class="tm-head">
+        <h2>Wheel Tokens <span class="role-tag role-owner" id="tm-inf-pill" hidden>∞ INFINITE</span></h2>
+        <p class="wm-sub">Win tokens on the Daily Wheel or roll below — higher odds &amp; instant DashBitz!</p>
+      </div>
+      <div class="tm-actions">
+        <button class="btn btn-token" id="tm-roll" type="button">🎲 Roll Random Token</button>
+        <span class="am-msg" id="tm-msg"></span>
+      </div>
+      <div class="tm-grid" id="tm-grid"></div>
+    </div>
+  </div>
+
+  <!-- Invite & Earn Modal -->
+  <div class="friend-modal" id="invite-modal" hidden>
+    <div class="glass invite-modal-card">
+      <button class="btn btn-ghost im-close" id="inv-close" type="button" aria-label="Close Invite Hub">✕</button>
+      <div class="inv-head">
+        <div>
+          <h2>Invite Friends &amp; Win Prizes!</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <span style="padding:6px 12px;border-radius:999px;background:rgba(16,185,129,0.18);border:1px solid rgba(52,211,153,0.45);color:#6ee7b7;font-weight:700;font-size:0.84rem;">🧑 Friend gets: +100 🪙 + ⭐ 50 XP</span>
+            <span style="padding:6px 12px;border-radius:999px;background:rgba(56,189,248,0.18);border:1px solid rgba(56,189,248,0.45);color:#7dd3fc;font-weight:700;font-size:0.84rem;">😎 You get: +150 🪙 + 🔵 Token</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="inv-stats-row">
+        <div class="inv-stat">
+          <span class="inv-stat-lbl">Friends Invited</span>
+          <strong class="inv-stat-val" id="inv-count">0</strong>
+        </div>
+        <div class="inv-stat">
+          <span class="inv-stat-lbl">DashBitz Earned</span>
+          <strong class="inv-stat-val" id="inv-earned">0 DB</strong>
+        </div>
+        <div class="inv-stat">
+          <span class="inv-stat-lbl">Squad Tier</span>
+          <strong class="inv-stat-val" id="inv-tier-label">Rookie</strong>
+        </div>
+      </div>
+
+      <div class="inv-share-box">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+          <label for="inv-link-input" class="inv-share-lbl" style="margin-bottom:0;">Your Personal Invite Link (Auto-friends + Instant Bonus)</label>
+          <select id="inv-world-select" aria-label="Invite destination" style="padding:5px 10px;border-radius:8px;background:rgba(8,13,28,0.85);border:1px solid rgba(56,189,248,0.35);color:#e2e8f0;font-size:0.78rem;">
+            <option value="">🏠 DashBlox Hub (All Worlds)</option>
+            <option value="play.html">⚡ Mega Obby</option>
+            <option value="forest.html">🌲 Campfire Cryptids: 99 Nights</option>
+            <option value="poker.html">♠️ BluffBlox Hold'em</option>
+            <option value="solitaire.html">🃏 Solo Stacker Cards</option>
+            <option value="othello.html">⚫ Reversi '84 (PearMac)</option>
+            <option value="uno.html">🃏 NO U! Card Chaos</option>
+            <option value="rivals.html">🎯 RIVALS 1v1</option>
+            <option value="race.html">🏎️ Turbo GP</option>
+            <option value="ruins.html">⚔️ Skyfall Ruins</option>
+          </select>
+        </div>
+        <div class="inv-link-row">
+          <input id="inv-link-input" type="text" readonly value="https://dashblox.pages.dev/?ref=Player">
+          <button class="btn btn-invite" id="inv-copy-link" type="button" style="min-height:44px;">📋 Copy Link</button>
+          <button class="btn btn-ghost" id="inv-copy-code" type="button" style="min-height:44px;">🏷️ Copy Code</button>
+          <button class="btn btn-play" id="inv-native-share" type="button" style="min-height:44px;">📤 Share Message</button>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px;">
+          <button type="button" class="btn btn-ghost" id="inv-secret-code-btn" style="min-height:44px;font-family:var(--font-mono);font-weight:800;letter-spacing:0.04em;border-color:rgba(250,204,21,0.4);color:#fde047;">🔑 Secret Code: <span id="inv-secret-code-val">Player</span> (Tap to Copy)</button>
+          <div class="inv-share-feedback" id="inv-share-feedback" style="margin-top:0;"></div>
+        </div>
+      </div>
+
+      <div class="inv-section">
+        <div class="inv-sec-head">
+          <h3>Exponential Milestone Rewards</h3>
+          <span class="inv-progress-pill" id="inv-next-goal">Next goal: 1 invite</span>
+        </div>
+        <div class="inv-progress-track"><div id="inv-progress-fill" style="width:0%"></div></div>
+        <div class="inv-tiers-grid" id="inv-tiers-list"></div>
+      </div>
+
+      <details class="inv-redeem-box" id="inv-redeem-wrap">
+        <summary class="inv-redeem-head" style="cursor:pointer;margin-bottom:0;list-style:none;">
+          <strong>🎟️ Have a friend's invite code?</strong>
+          <span>Click to redeem +100 DashBitz &amp; +50 XP</span>
+        </summary>
+        <form class="inv-redeem-form" id="inv-redeem-form" style="margin-top:10px;">
+          <input id="inv-redeem-input" type="text" maxlength="20" placeholder="Enter friend's username…" aria-label="Friend's invite code">
+          <button class="btn btn-daily" id="inv-redeem-btn" type="submit">Claim +100 DB</button>
+        </form>
+        <div class="inv-redeem-msg" id="inv-redeem-msg"></div>
+      </details>
+
+      <div class="inv-bottom-grid">
+        <div class="inv-panel">
+          <h4>🤝 Your Invited Squad</h4>
+          <div class="inv-list" id="inv-squad-list"></div>
+        </div>
+        <div class="inv-panel">
+          <h4>👑 Top Inviters Hall of Fame</h4>
+          <div class="inv-list" id="inv-top-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="friend-modal" id="admin-modal" hidden>
+    <div class="glass admin-modal-card">
+      <button class="btn btn-ghost im-close" id="am-close" type="button" aria-label="Close Admin Panel">✕</button>
+      <div class="am-header">
+        <div>
+          <h2>Admin Panel <span class="role-tag role-owner" id="am-role-pill">OWNER</span></h2>
+          <p class="wm-sub">Manage players, badges, experiences, and site-wide tools.</p>
+        </div>
+        <div class="admin-tabs" role="tablist">
+          <button class="btn btn-sm active" data-am-tab="players" type="button">👥 Players</button>
+          <button class="btn btn-sm btn-ghost" data-am-tab="badges" type="button">🏅 Badges</button>
+          <button class="btn btn-sm btn-ghost" data-am-tab="games" type="button">🎮 Games</button>
+          <button class="btn btn-sm btn-ghost" data-am-tab="owner" id="am-tab-owner" type="button">👑 Owner Tools</button>
+          <button class="btn btn-sm btn-ghost" data-am-tab="safety" type="button">🛡️ Safety Bot</button>
+          <button class="btn btn-sm btn-ghost" data-am-tab="log" type="button">📜 Action Log</button>
+        </div>
+      </div>
+
+      <div class="am-msg" id="am-msg"></div>
+
+      <!-- Players Tab -->
+      <section class="admin-section" id="am-panel-players">
+        <form class="admin-search" id="am-quick-admin-form" style="margin-bottom:8px;">
+          <input id="am-quick-admin-user" placeholder="Make player Admin by username…" maxlength="20">
+          <button class="btn btn-sm btn-play" type="submit">🛡️ Make Admin</button>
+        </form>
+        <form class="admin-search" id="am-player-search-form">
+          <input id="am-player-search" placeholder="Search players by username…">
+          <button class="btn btn-sm" type="submit">Search</button>
+        </form>
+        <div class="lbp" id="am-players-list"></div>
+      </section>
+
+      <!-- Badges Tab -->
+      <section class="admin-section" id="am-panel-badges" hidden>
+        <div class="am-sec-head">
+          <h3>Create Badge</h3>
+          <span class="wm-sub">Custom &amp; built-in badges for players</span>
+        </div>
+        <form class="badge-creator" id="am-badge-form">
+          <input id="am-badge-name" placeholder="Badge name" maxlength="30" required>
+          <input id="am-badge-icon" placeholder="🏅" maxlength="4" value="🏅" style="width:62px;text-align:center;">
+          <input id="am-badge-color" type="color" value="#7c3aed" title="Badge color">
+          <input id="am-badge-desc" placeholder="Description…" maxlength="100">
+          <button class="btn btn-sm btn-play" type="submit">Create</button>
+        </form>
+        <div class="custom-badges" id="am-badges-list"></div>
+      </section>
+
+      <!-- Games Tab -->
+      <section class="admin-section" id="am-panel-games" hidden>
+        <div class="am-sec-head">
+          <h3>Games</h3>
+          <span class="wm-sub">publish, feature &amp; rename experiences</span>
+        </div>
+        <form class="admin-search" id="am-game-search-form">
+          <input id="am-game-search" placeholder="Search games…">
+          <button class="btn btn-sm" type="submit">Search</button>
+        </form>
+        <div class="lbp" id="am-games-list"></div>
+      </section>
+
+      <!-- Owner Tools Tab -->
+      <section class="admin-section owner-tools" id="am-panel-owner" hidden>
+        <div class="am-sec-head">
+          <h3>Site Tools <span class="role-tag role-owner">SITE-WIDE</span></h3>
+        </div>
+        <form class="admin-search" id="am-announce-form">
+          <input id="am-announce-input" placeholder="Site-wide broadcast announcement…" maxlength="120">
+          <button class="btn btn-sm btn-admin" type="submit">📢 Broadcast</button>
+          <button class="btn btn-sm btn-ghost" id="am-announce-clear" type="button">Clear</button>
+        </form>
+        <div class="owner-row-tools">
+          <div class="admin-inline">
+            <input id="am-rain-amount" type="number" min="1" max="1000" value="50" style="width:84px;">
+            <button class="btn btn-sm btn-daily" id="am-rain-btn" type="button">☁️ DashBitz Rain</button>
+          </div>
+          <div class="admin-inline">
+            <button class="btn btn-sm btn-ghost" id="am-maint-btn" type="button">🔧 Maintenance: OFF</button>
+          </div>
+          <form class="admin-inline" id="am-version-form">
+            <input id="am-version-input" placeholder="Beta · 1.0" maxlength="16" style="width:120px;">
+            <button class="btn btn-sm" type="submit">Save version</button>
+          </form>
+        </div>
+        <div class="site-state" id="am-site-state"></div>
+      </section>
+
+      <!-- Safety Bot Tab -->
+      <section class="admin-section" id="am-panel-safety" hidden>
+        <div class="am-sec-head">
+          <h3>DashGuard Safety Bot &amp; Safeguards</h3>
+          <button class="btn btn-sm btn-ghost" id="am-safety-refresh" type="button">↻ Refresh</button>
+        </div>
+        <div id="am-safety-toggles" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;"></div>
+        <div class="lbp" id="am-safety-list"></div>
+      </section>
+
+      <!-- Action Log Tab -->
+      <section class="admin-section" id="am-panel-log" hidden>
+        <div class="am-sec-head">
+          <h3>Action Log</h3>
+          <button class="btn btn-sm btn-ghost" id="am-log-clear" type="button">Clear Log</button>
+        </div>
+        <div class="lbp" id="am-log-list"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal" id="settings-modal" hidden>
+    <div class="modal-card glass" style="max-width:480px; text-align:left;">
+      <button class="modal-close" id="st-close" type="button" aria-label="Close">✕</button>
+      <h2 style="margin-bottom:4px;">Game Settings</h2>
+      <p style="color:var(--muted); font-size:.9rem; margin-bottom:16px;">Adjust 3D Realism quality and check or update your account password.</p>
+
+      <div style="margin-bottom:18px;">
+        <h3 style="font-size:1rem; margin-bottom:8px;">3D Realism Quality</h3>
+        <div id="st-realism-btns" style="display:grid; grid-template-columns:repeat(2,1fr); gap:8px;">
+          <button class="btn btn-ghost" data-realism="low" type="button">Low (Fast)</button>
+          <button class="btn btn-ghost" data-realism="medium" type="button">Medium</button>
+          <button class="btn btn-ghost" data-realism="high" type="button">High</button>
+          <button class="btn btn-ghost" data-realism="ultra" type="button">Ultra (Realistic)</button>
+        </div>
+        <div id="st-realism-desc" style="color:var(--muted); font-size:.82rem; margin-top:8px;"></div>
+      </div>
+
+      <div style="margin-bottom:18px; border-top:1px solid rgba(255,255,255,.12); padding-top:14px;">
+        <h3 style="font-size:1rem; margin-bottom:8px;">Tactile Juice Intensity</h3>
+        <div id="st-juice-btns" style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px;">
+          <button class="btn btn-ghost" data-juice="subtle" type="button">Subtle</button>
+          <button class="btn btn-ghost" data-juice="arcade" type="button">Arcade</button>
+          <button class="btn btn-ghost" data-juice="overdrive" type="button">Overdrive</button>
+        </div>
+        <div id="st-juice-desc" style="color:var(--muted); font-size:.82rem; margin-top:8px;"></div>
+      </div>
+
+      <div style="margin-bottom:18px; border-top:1px solid rgba(255,255,255,.12); padding-top:14px;">
+        <h3 style="font-size:1rem; margin-bottom:8px;">Audio &amp; Volume</h3>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <button class="btn btn-ghost" id="st-mute-btn" type="button" style="min-width:98px;">🔊 Sound</button>
+          <input id="st-vol-slider" type="range" min="0" max="100" value="70" aria-label="Master Volume" style="flex:1; accent-color:#38bdf8;">
+          <span id="st-vol-val" style="min-width:40px; text-align:right; font-weight:700; font-size:.86rem;">70%</span>
+        </div>
+      </div>
+
+      <div style="margin-bottom:18px; border-top:1px solid rgba(255,255,255,.12); padding-top:14px;">
+        <h3 style="font-size:1rem; margin-bottom:8px;">Retro Theme</h3>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-ghost" id="st-mac-toggle" type="button" style="flex:1;">🖥️ Classic Mac 1984: OFF</button>
+          <button class="btn btn-ghost" id="st-phosphor-toggle" type="button" style="flex:1;">📺 CRT Phosphor: OFF</button>
+        </div>
+      </div>
+
+      <div id="st-password-section" style="border-top:1px solid rgba(255,255,255,.12); padding-top:14px;">
+        <h3 style="font-size:1rem; margin-bottom:8px;">Check Your Password</h3>
+        <form id="st-check-form" style="display:flex; gap:8px; margin-bottom:8px;">
+          <input id="st-check-pass" type="password" placeholder="Enter password to verify…" aria-label="Verify current password" autocomplete="current-password" required style="flex:1; padding:8px 12px; border-radius:10px; border:1px solid var(--glass-border); background:rgba(0,0,0,.28); color:#fff;">
+          <button class="btn btn-ghost" id="st-toggle-eye" type="button" title="Show/Hide" aria-label="Toggle password visibility" aria-pressed="false">👁️</button>
+          <button class="btn" id="st-check-submit" type="submit">Check</button>
+        </form>
+        <div id="st-check-msg" aria-live="polite" style="font-size:.85rem; min-height:20px; margin-bottom:12px;"></div>
+
+        <h3 style="font-size:.95rem; margin-bottom:8px;">Change Password</h3>
+        <form id="st-change-form" style="display:flex; flex-direction:column; gap:8px;">
+          <input id="st-cur-pass" type="password" placeholder="Current password" aria-label="Current password" autocomplete="current-password" required style="padding:8px 12px; border-radius:10px; border:1px solid var(--glass-border); background:rgba(0,0,0,.28); color:#fff;">
+          <input id="st-new-pass" type="password" placeholder="New password (min 6 chars)" aria-label="New password" autocomplete="new-password" minlength="6" required style="padding:8px 12px; border-radius:10px; border:1px solid var(--glass-border); background:rgba(0,0,0,.28); color:#fff;">
+          <button class="btn btn-play" id="st-change-submit" type="submit">Update Password</button>
+        </form>
+        <div id="st-change-msg" aria-live="polite" style="font-size:.85rem; min-height:20px; margin-top:6px;"></div>
+      </div>
+
+      <div id="st-guest-cta" hidden style="border-top:1px solid rgba(255,255,255,.12); padding-top:14px; text-align:center;">
+        <p style="font-size:.9rem; color:var(--text-secondary); margin:0 0 10px;">You're playing in <strong>Guest Mode</strong>. Create a free DashBlox account to save your coins, outfits, and badges across devices!</p>
+        <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+          <a class="btn btn-play" href="index.html#signup" style="display:inline-flex;">✨ Create Free Account</a>
+          <button class="btn btn-ghost" id="st-guest-logout" type="button">🚪 Log Out</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Background Theme Customizer Modal -->
+  <div class="modal" id="bg-theme-modal" hidden>
+    <div class="modal-card glass bg-theme-modal-card" role="dialog" aria-modal="true" aria-label="Customize Hub Background">
+      <button class="modal-close" id="bg-theme-x" type="button" aria-label="Close">✕</button>
+      <h2>Hub Background Theme</h2>
+      <p class="bg-theme-sub">Pick a preset world theme, mix your own gradient colors, and choose floating particles!</p>
+
+      <div class="bg-theme-section">
+        <h3>Theme Presets</h3>
+        <div class="bg-theme-grid" id="bg-preset-grid"></div>
+      </div>
+
+      <div class="bg-theme-section">
+        <h3>Custom Gradient</h3>
+        <div class="bg-custom-row">
+          <label class="bg-color-pick"><span>Top</span><input id="bg-c1" type="color" value="#0b1020"></label>
+          <label class="bg-color-pick"><span>Bottom</span><input id="bg-c2" type="color" value="#1e1b4b"></label>
+          <button class="btn btn-play" id="bg-apply-custom" type="button">Apply Colors</button>
+        </div>
+      </div>
+
+      <div class="bg-theme-section">
+        <h3>Particle Effect</h3>
+        <div class="bg-fx-pills" id="bg-fx-pills"></div>
+      </div>
+
+      <div class="bg-theme-actions">
+        <button class="btn btn-ghost" id="bg-theme-reset" type="button">Reset Default</button>
+        <button class="btn" id="bg-theme-close" type="button">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Universal Quick-Jump Command Palette (Ctrl+K) -->
+  <div class="modal" id="cmd-palette-modal" role="dialog" aria-modal="true" aria-label="Quick Jump Command Palette" hidden>
+    <div class="modal-card glass cmd-palette-card">
+      <div class="cmd-search-bar">
+        <span class="cmd-search-ico">🔍</span>
+        <input id="cmd-search-input" type="search" placeholder="Jump to any 3D world, arcade, hub section, or action…" autocomplete="off" spellcheck="false" aria-label="Quick Jump search" aria-controls="cmd-results-list">
+        <button type="button" class="cmd-esc-hint" id="btn-cmd-close" title="Close (Esc)" aria-label="Close Quick Jump">ESC</button>
+      </div>
+      <div class="cmd-chips" id="cmd-chips" role="tablist" aria-label="Quick Jump Filter">
+        <button class="cmd-chip active" type="button" data-cmd-cat="all" role="tab" aria-selected="true">All</button>
+        <button class="cmd-chip" type="button" data-cmd-cat="recent" role="tab" aria-selected="false">⏱ Recent</button>
+        <button class="cmd-chip" type="button" data-cmd-cat="3d" role="tab" aria-selected="false">🌍 3D</button>
+        <button class="cmd-chip" type="button" data-cmd-cat="arcade" role="tab" aria-selected="false">🕹️ Arcade</button>
+        <button class="cmd-chip" type="button" data-cmd-cat="multiplayer" role="tab" aria-selected="false">🌐 Multiplayer</button>
+        <button class="cmd-chip" type="button" data-cmd-cat="actions" role="tab" aria-selected="false">⚡ Actions</button>
+      </div>
+      <div class="cmd-list" id="cmd-results-list" role="listbox" aria-label="Quick Jump results"></div>
+      <div class="cmd-foot">
+        <span><kbd>↑</kbd> <kbd>↓</kbd> Navigate</span>
+        <span><kbd>↵</kbd> Launch / Jump</span>
+        <span><kbd>ESC</kbd> Close</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Quick-Navigation Dock -->
+  <button class="floating-top-btn glass" id="btn-floating-top" type="button" aria-label="Scroll to top" title="Back to Top" hidden>↑</button>
+  <nav class="mobile-bottom-dock glass" id="mobile-bottom-dock" aria-label="Mobile Quick Dock">
+    <a href="#discover" class="mbd-item active" data-nav-sec="discover">
+      <span class="mbd-ico">🎮</span>
+      <span class="mbd-lbl">Worlds</span>
+    </a>
+    <a href="#friends" class="mbd-item" data-nav-sec="friends">
+      <span class="mbd-ico">👥</span>
+      <span class="mbd-lbl">Plaza</span>
+    </a>
+    <button type="button" class="mbd-item" id="btn-dock-cmd" aria-label="Quick Jump Search">
+      <span class="mbd-ico">🔍</span>
+      <span class="mbd-lbl">Search</span>
+    </button>
+    <a href="#marketplace" class="mbd-item" data-nav-sec="marketplace">
+      <span class="mbd-ico">🛍️</span>
+      <span class="mbd-lbl">Shop</span>
+    </a>
+    <button type="button" class="mbd-item" id="btn-dock-menu" aria-label="Open Navigation Menu" aria-expanded="false" aria-controls="mobile-nav-drawer">
+      <span class="mbd-ico">☰</span>
+      <span class="mbd-lbl">Menu</span>
+    </button>
+  </nav>
+
+  <div id="team-quiz-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="team-quiz-title" hidden>
+    <div class="modal-card glass" style="max-width:480px;text-align:left;">
+      <button class="modal-close" id="team-quiz-close" type="button" aria-label="Close Team Quiz">✕</button>
+      <h2 id="team-quiz-title" style="margin-bottom:4px;">Team Personality Quiz</h2>
+      <p id="team-quiz-sub" style="font-size:.88rem;color:var(--text-secondary);margin-bottom:10px;">Answer 5 quick questions to join Red, Yellow, Green, or Blue Team!</p>
+      <div id="team-quiz-body"></div>
+    </div>
+  </div>
+
+  <script type="module" src="js/home.js?v=202612021955"></script>
+</body>
+</html>
