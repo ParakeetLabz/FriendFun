@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DashBlox — Sign In &amp; Play 3D Voxel Worlds</title>
+  <meta name="description" content="Sign in to DashBlox: play 30 3D voxel worlds &amp; arcade games, build in 3D Studio, customize your 3D avatar, and compete with friends.">
+  <meta name="theme-color" content="#0b1021">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@600;700&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/common.css?v=202611260942">
+  <link rel="modulepreload" href="./js/vendor/three.module.js">
+  <script type="importmap">
+  { "imports": { "three": "./js/vendor/three.module.js" } }
+  </script>
+  <style>
+    body {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow-x: hidden;
+    }
+
+    /* --- Stitch Portal Top Navigation Header --- */
+    .portal-header {
+      position: relative;
+      z-index: 20;
+      width: 100%;
+      padding: 14px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(8, 13, 28, 0.65);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    .ph-left {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+
+    .ph-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      color: #fff;
+    }
+
+    .ph-logo-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 10px);
+      gap: 3px;
+      padding: 6px;
+      border-radius: 9px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    }
+
+    .ph-logo-grid span {
+      width: 10px;
+      height: 10px;
+      border-radius: 2.5px;
+    }
+
+    .ph-brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1;
+    }
+
+    .ph-brand-title {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1.12rem;
+      letter-spacing: -0.02em;
+      color: #fff;
+    }
+
+    .ph-brand-sub {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--primary);
+      margin-top: 2px;
+    }
+
+    .ph-nav {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .ph-nav a {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--muted);
+      transition: color 0.15s ease;
+    }
+
+    .ph-nav a:hover,
+    .ph-nav a.active {
+      color: #fff;
+    }
+
+    .ph-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .cluster-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 10px var(--success);
+      animation: pulseGlow 2s infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.25); opacity: 0.75; }
+    }
+
+    /* --- Main Split Portal Grid --- */
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 1240px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      align-items: center;
+      gap: 48px;
+      padding: 36px 28px;
+      position: relative;
+      z-index: 10;
+    }
+
+    .hero {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 18px;
+      animation: pop 0.55s var(--ease-spring) both;
+    }
+
+    .brand-lockup {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      padding: 8px 16px 8px 10px;
+      border-radius: 999px;
+      background: rgba(17, 25, 48, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 10px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .logo-mark {
+      display: inline-grid;
+      grid-template-columns: repeat(2, 16px);
+      gap: 3px;
+      transform: rotate(10deg);
+    }
+
+    .logo-mark i {
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), inset 0 -3px 0 rgba(0, 0, 0, 0.28);
+    }
+
+    .brand-tag {
+      font-family: var(--font-display);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: #e2e8f0;
+    }
+
+    .hero h1 {
+      font-size: clamp(2.8rem, 5.2vw, 4.4rem);
+      line-height: 1.05;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--text);
+    }
+
+    .hero h1 .title-accent {
+      background: linear-gradient(135deg, #38bdf8 0%, #00b4ff 45%, #5eead4 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 0 28px rgba(0, 180, 255, 0.28);
+    }
+
+    .hero-voxel-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      vertical-align: middle;
+      width: 50px;
+      height: 50px;
+      margin: 0 6px 0 0;
+      border-radius: 15px;
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid rgba(52, 211, 153, 0.38);
+      box-shadow: 0 0 22px rgba(16, 185, 129, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      font-size: 1.65rem;
+    }
+
+    .hero p {
+      color: var(--text-secondary);
+      font-size: 1.12rem;
+      line-height: 1.55;
+      max-width: 48ch;
+    }
+
+    .world-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .world-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 15px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 4px 12px rgba(0, 0, 0, 0.25);
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .world-pill:hover {
+      border-color: rgba(0, 180, 255, 0.45);
+      color: #fff;
+    }
+
+    .world-pill span.wp-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* --- Player Terminal Card --- */
+    .card {
+      padding: 28px 30px;
+      max-width: 460px;
+      width: 100%;
+      justify-self: center;
+      animation: pop 0.6s 0.06s var(--ease-spring) both;
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(180deg, rgba(17, 24, 39, 0.88) 0%, rgba(11, 16, 33, 0.96) 100%);
+      border-radius: 24px;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 3.5px;
+      background: linear-gradient(90deg, #38bdf8 0%, #818cf8 35%, #ec4899 70%, #f97316 100%);
+    }
+
+    .card-head {
+      margin-bottom: 16px;
+    }
+
+    .card-head h2 {
+      font-size: 1.55rem;
+      font-weight: 800;
+      margin-bottom: 2px;
+      letter-spacing: -0.02em;
+    }
+
+    .card-head p {
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #080d19;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 15px;
+      padding: 5px;
+      margin-bottom: 18px;
+    }
+
+    .tabs button {
+      background: none;
+      border: none;
+      color: var(--muted);
+      padding: 9px 12px;
+      border-radius: 11px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      transition: all 0.16s var(--ease-spring);
+    }
+
+    .tabs button.active {
+      background: linear-gradient(90deg, #0ea5e9 0%, #2563eb 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 18px -2px rgba(14, 165, 233, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+    }
+
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .field-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .field label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #cbd5e1;
+      font-weight: 700;
+    }
+
+    .callsign-badge {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--primary);
+    }
+
+    .callsign-badge.valid {
+      color: var(--success);
+      border-color: rgba(34, 197, 94, 0.45);
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-wrap input {
+      width: 100%;
+      padding-right: 40px;
+    }
+
+    .eye-toggle {
+      position: absolute;
+      right: 10px;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 0.92rem;
+      padding: 4px 6px;
+      border-radius: 6px;
+      transition: color 0.15s ease;
+    }
+
+    .eye-toggle:hover {
+      color: #fff;
+    }
+
+    /* --- 3D Voxel Character Rig Viewport (Stitch Portal 3D Preview) --- */
+    .voxel-viewport {
+      position: relative;
+      height: 215px;
+      border-radius: 16px;
+      background:
+        linear-gradient(to right, rgba(0, 240, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 240, 255, 0.05) 1px, transparent 1px),
+        rgba(4, 8, 18, 0.85);
+      background-size: 20px 20px;
+      border: 1px solid rgba(0, 180, 255, 0.32);
+      box-shadow: inset 0 0 28px rgba(0, 180, 255, 0.09), 0 10px 24px -6px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+      cursor: grab;
+      user-select: none;
+    }
+
+    .voxel-viewport:active {
+      cursor: grabbing;
+    }
+
+    .vp-reticle {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-color: rgba(0, 180, 255, 0.78);
+      pointer-events: none;
+      z-index: 4;
+    }
+    .vp-reticle.tl { top: 8px; left: 8px; border-top: 2px solid; border-left: 2px solid; }
+    .vp-reticle.tr { top: 8px; right: 8px; border-top: 2px solid; border-right: 2px solid; }
+    .vp-reticle.bl { bottom: 8px; left: 8px; border-bottom: 2px solid; border-left: 2px solid; }
+    .vp-reticle.br { bottom: 8px; right: 8px; border-bottom: 2px solid; border-right: 2px solid; }
+
+    .vp-topbar {
+      position: absolute;
+      top: 9px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .vp-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(0, 180, 255, 0.4);
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #67e8f9;
+      text-transform: uppercase;
+    }
+
+    .vp-hint {
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      color: var(--muted);
+      background: rgba(8, 13, 25, 0.8);
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    #voxel-character-preview-container {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      z-index: 2;
+    }
+
+    .vp-bottombar {
+      position: absolute;
+      bottom: 9px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 4;
+      pointer-events: auto;
+    }
+
+    .vp-hud-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(8px);
+    }
+
+    .vp-hud-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22d3ee;
+      box-shadow: 0 0 8px #22d3ee;
+    }
+
+    .vp-hud-title {
+      font-family: var(--font-display);
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .vp-hud-role {
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: #22d3ee;
+    }
+
+    .vp-controls {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .vp-btn {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text-secondary);
+      padding: 4px 8px;
+      border-radius: 8px;
+      font-size: 0.68rem;
+      font-weight: 600;
+      transition: all 0.14s ease;
+    }
+
+    .vp-btn:hover {
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    /* --- Starter Archetype Picker Grid --- */
+    .skin-picker-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .skin-picker-selected {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .starter-skin-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .starter-skin-card {
+      position: relative;
+      padding: 8px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1.5px solid rgba(255, 255, 255, 0.1);
+      text-align: left;
+      transition: all 0.16s ease;
+    }
+
+    .starter-skin-card:hover {
+      border-color: rgba(255, 255, 255, 0.25);
+      background: rgba(15, 23, 42, 0.9);
+    }
+
+    .starter-skin-card.active {
+      border-color: var(--primary);
+      background: rgba(15, 23, 42, 0.95);
+      box-shadow: 0 0 14px rgba(0, 180, 255, 0.3);
+    }
+
+    .skin-icon-box {
+      width: 100%;
+      aspect-ratio: 1.35;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      margin-bottom: 5px;
+      position: relative;
+    }
+
+    .skin-name {
+      font-family: var(--font-display);
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #fff;
+      display: block;
+      line-height: 1.15;
+    }
+
+    .skin-trait {
+      font-size: 0.64rem;
+      font-weight: 600;
+      color: var(--muted);
+      display: block;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* --- Password Strength Meter --- */
+    .strength-wrap {
+      margin-top: 4px;
+    }
+
+    .strength-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .strength-bars {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+      height: 5px;
+    }
+
+    .strength-bar {
+      border-radius: 999px;
+      background: rgba(30, 41, 59, 0.9);
+      transition: background-color 0.25s ease;
+    }
+
+    form .btn {
+      margin-top: 4px;
+      width: 100%;
+      padding: 13px 20px;
+      font-size: 1.02rem;
+    }
+
+    .guest-row {
+      text-align: center;
+      margin-top: 2px;
+    }
+
+    .btn-guest-link {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-decoration: underline;
+      text-decoration-color: rgba(148, 163, 184, 0.4);
+      text-underline-offset: 4px;
+      padding: 4px 8px;
+      transition: color 0.15s ease;
+    }
+
+    .btn-guest-link:hover {
+      color: #fff;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 0.8rem;
+      text-align: center;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    /* --- Portal Bottom Footer --- */
+    .portal-footer {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      background: rgba(7, 11, 25, 0.55);
+      backdrop-filter: blur(12px);
+    }
+
+    .pf-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .pf-links a {
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .pf-links a:hover {
+      color: #fff;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 900px) {
+      .portal-header {
+        padding: 10px 14px;
+        gap: 10px;
+      }
+      .ph-nav {
+        display: none;
+      }
+      .cluster-pill {
+        display: none;
+      }
+      .ph-right {
+        gap: 8px;
+      }
+      .ph-right .btn {
+        min-height: 40px;
+        padding: 8px 12px !important;
+      }
+      main {
+        grid-template-columns: 1fr;
+        gap: 28px;
+        padding: 24px 16px 40px;
+      }
+      .hero {
+        align-items: center;
+        text-align: center;
+      }
+      .hero p {
+        margin-inline: auto;
+      }
+      .world-pills {
+        justify-content: center;
+      }
+      .portal-footer {
+        flex-direction: column;
+        text-align: center;
+        padding: 14px 18px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .portal-header {
+        padding: 8px 12px;
+      }
+      .ph-brand-sub {
+        display: none;
+      }
+      .ph-right .btn {
+        font-size: 0.74rem !important;
+        padding: 7px 10px !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="cubes" id="cubes"></div>
+
+  <!-- Stitch Top Navigation Bar -->
+  <header class="portal-header">
+    <div class="ph-left">
+      <a href="index.html" class="ph-brand" aria-label="DashBlox Universe">
+        <div class="ph-logo-grid">
+          <span style="background:#00b4ff; box-shadow:0 0 8px rgba(0,180,255,0.8)"></span>
+          <span style="background:#f43f5e"></span>
+          <span style="background:#facc15"></span>
+          <span style="background:#22c55e"></span>
+        </div>
+        <div class="ph-brand-text">
+          <span class="ph-brand-title">DASHBLOX</span>
+          <span class="ph-brand-sub">UNIVERSE</span>
+        </div>
+      </a>
+      <nav class="ph-nav" aria-label="Universe Preview Links">
+        <a href="#terminal-heading" class="active" id="nav-link-terminal">Player Terminal</a>
+        <a href="#signup-form" id="nav-link-rig">🤖 3D Rig Preview</a>
+        <a href="education.html">🎓 Academy</a>
+        <a href="changelog.html">📋 Patch Notes v2.2</a>
+      </nav>
+    </div>
+    <div class="ph-right">
+      <div class="cluster-pill">
+        <span class="pulse-dot"></span>
+        <span>Cluster 01 Online • 40 Worlds • v2.2</span>
+      </div>
+      <button type="button" class="btn btn-ghost" id="btn-header-signup" style="padding:8px 14px; font-size:0.8rem; min-height:40px;">🤖 3D Sign Up</button>
+      <button type="button" class="btn btn-primary" id="btn-header-guest" style="padding:8px 14px; font-size:0.8rem; min-height:40px;">⚡ Play Now</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="brand-lockup">
+        <div class="logo-mark">
+          <i style="background:#00b4ff"></i>
+          <i style="background:#f43f5e"></i>
+          <i style="background:#22c55e"></i>
+          <i style="background:#facc15"></i>
+        </div>
+        <span class="brand-tag">DashBlox • Voxel &amp; Arcade Universe</span>
+      </div>
+
+      <h1 id="hero-title">
+        Build Worlds.<br>
+        <span class="hero-voxel-chip" aria-hidden="true">⚡</span><span class="title-accent">Play Together.</span>
+      </h1>
+
+      <p>Jump across floating 3D obbies, duel in Skyfall Ruins, drift midnight synthwave highways, command armies in Merge a Soldier, customize your 3D avatar, and earn DashBitz with friends.</p>
+
+      <div class="world-pills" aria-label="Featured Experiences">
+        <div class="world-pill"><span class="wp-dot" style="background:#00b4ff; box-shadow:0 0 8px #00b4ff"></span>Mega Obby &amp; 3D Studio</div>
+        <div class="world-pill"><span class="wp-dot" style="background:#22c55e; box-shadow:0 0 8px #22c55e"></span>Skyfall Ruins &amp; Tycoon</div>
+        <div class="world-pill"><span class="wp-dot" style="background:#f43f5e; box-shadow:0 0 8px #f43f5e"></span>Licensed to Drive 3D</div>
+        <div class="world-pill"><span class="wp-dot" style="background:#facc15; box-shadow:0 0 8px #facc15"></span>DashBlox Academy &amp; Arcades</div>
+      </div>
+    </section>
+
+    <section class="card glass" aria-labelledby="terminal-heading">
+      <div class="card-head">
+        <h2 id="terminal-heading">Player Terminal</h2>
+        <p id="terminal-subtitle">Sign in or create a free cloud-synced account</p>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Terminal Login Modes">
+        <button id="tab-login" type="button" class="active" role="tab" aria-selected="true">Log In</button>
+        <button id="tab-signup" type="button" role="tab" aria-selected="false">Sign Up + 3D Rig</button>
+      </div>
+
+      <div id="referral-welcome-banner" style="display:none;margin:0 0 14px;padding:11px 14px;border-radius:12px;background:linear-gradient(135deg,rgba(16,185,129,0.18),rgba(6,182,212,0.18));border:1px solid rgba(52,211,153,0.45);align-items:center;gap:10px;font-size:0.86rem;line-height:1.35;color:#ecfdf5;">
+        <span style="font-size:1.35rem;flex-shrink:0;">🎁</span>
+        <div>
+          <strong style="color:#6ee7b7;display:block;">VIP Invite from @<span id="ref-inviter-name">Friend</span>!</strong>
+          <span>Create your account to unlock <b>+100 DashBitz</b>, <b>+50 XP</b> &amp; a <b>Free Uncommon Token</b>!</span>
+        </div>
+      </div>
+
+      <!-- LOG IN FORM -->
+      <form id="form-login" novalidate>
+        <div class="field">
+          <label for="login-user">Username or Callsign</label>
+          <input id="login-user" placeholder="Enter your username…" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="login-pass">Access Key / Password</label>
+          <div class="input-wrap">
+            <input id="login-pass" type="password" placeholder="Enter your password…" autocomplete="current-password" required>
+            <button type="button" class="eye-toggle" data-toggle-pass="login-pass" aria-label="Toggle password visibility">👁️</button>
+          </div>
+        </div>
+        <div class="error" id="login-error"></div>
+        <button class="btn" id="btn-login" type="submit">▶ Launch DashBlox</button>
+        <div class="guest-row">
+          <button type="button" class="btn-guest-link" id="btn-guest">Explore as Guest (Instant Play)</button>
+        </div>
+      </form>
+
+      <!-- SIGN UP FORM WITH STITCH 3D VOXEL RIG PREVIEW -->
+      <form id="form-signup" class="hidden" novalidate>
+        <!-- Interactive 3D Character Rig Viewport -->
+        <div class="voxel-viewport" aria-label="Interactive 3D Voxel Character Preview">
+          <div class="vp-reticle tl"></div>
+          <div class="vp-reticle tr"></div>
+          <div class="vp-reticle bl"></div>
+          <div class="vp-reticle br"></div>
+          <div class="vp-topbar">
+            <div class="vp-tag"><span class="pulse-dot" style="width:6px;height:6px"></span>3D Voxel Rig • Realtime</div>
+            <div class="vp-hint">↔ Drag to Rotate</div>
+          </div>
+          <div id="voxel-character-preview-container"></div>
+          <div class="vp-bottombar">
+            <div class="vp-hud-chip">
+              <span class="vp-hud-dot" id="hud-archetype-dot"></span>
+              <span class="vp-hud-title" id="hud-archetype-title">Cyber Runner</span>
+              <span class="vp-hud-role" id="hud-archetype-role">+5% Sprint</span>
+            </div>
+            <div class="vp-controls">
+              <button type="button" class="vp-btn" id="btn-3d-spin" title="Toggle 360 Spin">🔄 360°</button>
+              <button type="button" class="vp-btn" id="btn-3d-reset" title="Reset View" aria-label="Reset 3D View">🧭</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Starter Archetype Cards -->
+        <div>
+          <div class="skin-picker-head">
+            <label style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#cbd5e1;">Select Starter Archetype</label>
+            <span class="skin-picker-selected" id="selected-skin-name">✨ Cyber Runner</span>
+          </div>
+          <input type="hidden" id="selected-starter-skin" value="cyber_runner">
+          <div class="starter-skin-grid" id="starter-skin-grid">
+            <button type="button" class="starter-skin-card active" data-arch-key="cyber_runner" data-skin="Cyber Runner" data-trait="+5% Sprint" data-color="#22d3ee">
+              <div class="skin-icon-box" style="background:linear-gradient(135deg,rgba(34,211,238,0.25),rgba(37,99,235,0.3));border:1px solid rgba(34,211,238,0.4)">⚡</div>
+              <span class="skin-name">Runner</span>
+              <span class="skin-trait" style="color:#67e8f9">+5% Sprint</span>
+            </button>
+            <button type="button" class="starter-skin-card" data-arch-key="void_knight" data-skin="Void Knight" data-trait="Shield Aura" data-color="#c084fc">
+              <div class="skin-icon-box" style="background:linear-gradient(135deg,rgba(168,85,247,0.25),rgba(76,29,149,0.35));border:1px solid rgba(168,85,247,0.4)">🛡️</div>
+              <span class="skin-name">Knight</span>
+              <span class="skin-trait" style="color:#d8b4fe">Shield Aura</span>
+            </button>
+            <button type="button" class="starter-skin-card" data-arch-key="pixel_mage" data-skin="Pixel Mage" data-trait="Rune Spark" data-color="#34d399">
+              <div class="skin-icon-box" style="background:linear-gradient(135deg,rgba(16,185,129,0.25),rgba(6,78,59,0.35));border:1px solid rgba(16,185,129,0.4)">🔮</div>
+              <span class="skin-name">Mage</span>
+              <span class="skin-trait" style="color:#6ee7b7">Rune Spark</span>
+            </button>
+            <button type="button" class="starter-skin-card" data-arch-key="solar_mecha" data-skin="Solar Mecha" data-trait="Build Boost" data-color="#fbbf24">
+              <div class="skin-icon-box" style="background:linear-gradient(135deg,rgba(251,191,36,0.25),rgba(180,83,9,0.3));border:1px solid rgba(251,191,36,0.4)">🤖</div>
+              <span class="skin-name">Mecha</span>
+              <span class="skin-trait" style="color:#fde68a">Build Boost</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <label for="signup-user">Pick a Player Name</label>
+            <span class="callsign-badge" id="callsign-badge">0/20</span>
+          </div>
+          <div style="display:flex;gap:8px;align-items:stretch;">
+            <input id="signup-user" placeholder="Type a name or tap Random…" autocomplete="username" maxlength="20" required style="flex:1;min-width:0;">
+            <button type="button" id="btn-random-user" class="btn btn-ghost" title="Generate a fun player name" style="width:auto;flex:0 0 auto;padding:0 14px;min-height:44px;white-space:nowrap;font-size:0.84rem;border-radius:10px;">🎲 Random</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="signup-pass">Create Access Key (Password)</label>
+          <div class="input-wrap">
+            <input id="signup-pass" type="password" placeholder="At least 6 characters…" autocomplete="new-password" required>
+            <button type="button" class="eye-toggle" data-toggle-pass="signup-pass" aria-label="Toggle password visibility">👁️</button>
+          </div>
+          <div class="strength-wrap">
+            <div class="strength-head">
+              <span>Key Strength:</span>
+              <span id="strength-label" style="color:var(--muted);font-weight:700">None</span>
+            </div>
+            <div class="strength-bars">
+              <div class="strength-bar" id="meter-bar-1"></div>
+              <div class="strength-bar" id="meter-bar-2"></div>
+              <div class="strength-bar" id="meter-bar-3"></div>
+              <div class="strength-bar" id="meter-bar-4"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="signup-referral-toggle-wrap" style="margin-bottom:8px;">
+          <button type="button" id="btn-toggle-ref-field" style="background:none;border:none;padding:0;color:#6ee7b7;font-size:0.8rem;font-weight:700;cursor:pointer;text-decoration:underline;">🎟️ Have a friend's invite code? (+100 DashBitz)</button>
+        </div>
+        <div class="field" id="signup-referral-field" style="display:none;">
+          <div class="field-head">
+            <label for="signup-referral">Friend's Username / Invite Code</label>
+            <span class="callsign-badge" style="color:#6ee7b7;border-color:rgba(52,211,153,0.35);">+100 DB Bonus</span>
+          </div>
+          <input id="signup-referral" placeholder="Enter friend's username…" maxlength="20" autocomplete="off">
+        </div>
+
+        <div class="error" id="signup-error"></div>
+        <button class="btn btn-play" id="btn-signup" type="submit">✨ Create Account &amp; Launch</button>
+      </form>
+
+      <p class="hint">☁️ Outfits, DashBitz, friends &amp; custom 3D worlds sync automatically.</p>
+    </section>
+  </main>
+
+  <footer class="portal-footer">
+    <span>© 2026 DashBlox Universe • Powered by Realtime 3D Voxel Engine</span>
+    <div class="pf-links">
+      <a href="education.html">DashBlox Academy</a>
+      <a href="changelog.html">Release Notes v2.2</a>
+      <a href="#terminal-heading" id="footer-guest-link">Instant Guest Demo</a>
+    </div>
+  </footer>
+
+  <script type="module" src="js/login.js?v=202611260942"></script>
+</body>
+</html>

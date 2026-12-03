@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>BeatBlox Studio — DashBlox</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <meta name="description" content="BeatBlox Studio: build custom 4-bar synth songs &amp; Orchid chord progressions, then play them in a neon rhythm tap challenge!">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/common.css?v=202611281600">
+  <link rel="stylesheet" href="css/game.css?v=202611281600">
+  <style>
+    html, body {
+      margin: 0;
+      width: 100%;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      background: radial-gradient(circle at 50% 0%, #161433 0%, #090d1e 65%, #04060e 100%);
+      color: #f8fafc;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: calc(72px + env(safe-area-inset-top, 0px)) 14px calc(24px + env(safe-area-inset-bottom, 0px));
+      box-sizing: border-box;
+    }
+    #bb-bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.78;
+      transition: opacity 0.35s ease;
+    }
+    body.is-psych #bb-bg-canvas { opacity: 1; }
+    .hud-top { z-index: 10; }
+
+    .bb-shell {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 1240px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .bb-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: 18px;
+      background: rgba(11, 15, 34, 0.72);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--db-skin-accent, rgba(56, 189, 248, 0.28));
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+    }
+    body.is-psych .bb-bar {
+      border-color: rgba(192, 132, 252, 0.45);
+      box-shadow: 0 12px 36px rgba(139, 92, 246, 0.2);
+    }
+    .bb-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .bb-slider-lbl {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font: 700 12px/1 var(--font-mono, monospace);
+      color: #cbd5e1;
+      background: rgba(255, 255, 255, 0.05);
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .btn-psych {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.24), rgba(236, 72, 153, 0.24));
+      border: 1px solid rgba(192, 132, 252, 0.55);
+      color: #f5d0fe;
+    }
+    .btn-psych.is-active {
+      background: linear-gradient(135deg, #a855f7, #ec4899);
+      border-color: #fff;
+      color: #fff;
+      box-shadow: 0 0 18px rgba(236, 72, 153, 0.55);
+    }
+    .bb-chord-pill {
+      font: 700 12px/1 var(--font-mono, monospace);
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(168, 85, 247, 0.22);
+      border: 1px solid rgba(192, 132, 252, 0.5);
+      color: #f5d0fe;
+      letter-spacing: 0.04em;
+    }
+
+    /* Responsive 2-column Studio Workspace */
+    .bb-workspace {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+    body.is-psych .bb-workspace.is-studio {
+      grid-template-columns: minmax(0, 1fr) 340px;
+    }
+
+    .bb-grid-wrap {
+      padding: 16px;
+      border-radius: 20px;
+      background: rgba(11, 15, 34, 0.74);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+      overflow-x: auto;
+      user-select: none;
+    }
+
+    /* 4-Bar Song Sequencer Bar Strip */
+    .bb-song-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .bb-bar-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .bb-bar-tab {
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.05);
+      color: #cbd5e1;
+      font: 700 11px/1.1 var(--font-mono, monospace);
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.08s ease, border-color 0.12s ease;
+    }
+    .bb-bar-tab.is-active {
+      background: rgba(168, 85, 247, 0.32);
+      border-color: #e879f9;
+      color: #fff;
+      box-shadow: 0 0 12px rgba(192, 132, 252, 0.32);
+    }
+    .bb-bar-tab.is-playing {
+      outline: 2px solid #facc15;
+    }
+    .bb-song-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .bb-mini-btn {
+      padding: 6px 9px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e2e8f0;
+      font: 700 11px/1.1 var(--font-sans, system-ui, sans-serif);
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .bb-mini-btn.is-on {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.38), rgba(168, 85, 247, 0.42));
+      border-color: #38bdf8;
+      color: #fff;
+    }
+
+    .bb-step-nums {
+      display: grid;
+      grid-template-columns: 118px repeat(16, minmax(26px, 1fr));
+      gap: 6px;
+      margin-bottom: 8px;
+      font: 700 10px/1 var(--font-mono, monospace);
+      color: rgba(203, 213, 225, 0.55);
+      text-align: center;
+    }
+    .bb-step-nums span.beat-mark { color: #f5d0fe; }
+    .bb-row {
+      display: grid;
+      grid-template-columns: 118px repeat(16, minmax(26px, 1fr));
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .bb-row:last-child { margin-bottom: 0; }
+    .bb-row.is-muted { opacity: 0.44; }
+    .bb-track-lbl {
+      font: 700 13px/1.2 var(--font-display, system-ui, sans-serif);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      white-space: nowrap;
+      padding-right: 4px;
+    }
+    .bb-mute-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.07);
+      color: #cbd5e1;
+      font: 800 10px/1 var(--font-mono, monospace);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .bb-mute-btn.is-muted {
+      background: #ef4444;
+      border-color: #fff;
+      color: #fff;
+    }
+    .bb-mute-btn.is-solo {
+      background: #f59e0b;
+      border-color: #fff;
+      color: #0f172a;
+    }
+    .bb-track-btns {
+      display: inline-flex;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+    .bb-step {
+      height: 44px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.045);
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.08s ease, background 0.12s ease, box-shadow 0.12s ease;
+    }
+    .bb-step.beat-start { border-left: 2px solid rgba(255, 255, 255, 0.3); }
+    .bb-step.is-on {
+      background: var(--lane-color, #38bdf8);
+      border-color: #fff;
+      box-shadow: 0 0 12px var(--lane-color, #38bdf8);
+    }
+    .bb-step.is-playhead {
+      outline: 2px solid #fff;
+      transform: scale(1.07);
+      filter: brightness(1.22);
+    }
+
+    /* Maximized Playback Stage */
+    .bb-lane-stage {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+    }
+    .bb-lane-stage[hidden] { display: none; }
+    .bb-play-hud {
+      width: 100%;
+      max-width: 780px;
+      box-sizing: border-box;
+    }
+    #bb-canvas {
+      width: 100%;
+      max-width: 780px;
+      height: clamp(320px, 50dvh, 470px);
+      border-radius: 20px;
+      border: 1.5px solid var(--db-skin-accent, rgba(56, 189, 248, 0.4));
+      background: rgba(5, 8, 20, 0.78);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
+      display: block;
+    }
+    .bb-lane-pads {
+      width: 100%;
+      max-width: 780px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    .bb-pad-btn {
+      min-height: 60px;
+      border-radius: 16px;
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      font: 800 15px/1.1 var(--font-display, system-ui, sans-serif);
+      cursor: pointer;
+      touch-action: manipulation;
+      user-select: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      transition: transform 0.06s ease, filter 0.08s ease;
+    }
+    .bb-pad-btn.is-hit { transform: scale(0.94); filter: brightness(1.4); }
+    .bb-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font: 700 14px/1 var(--font-mono, monospace);
+    }
+
+    /* Results Overlay Card */
+    .bb-results-card {
+      width: 100%;
+      max-width: 780px;
+      box-sizing: border-box;
+      padding: 18px;
+      border-radius: 20px;
+      background: rgba(12, 16, 36, 0.92);
+      backdrop-filter: blur(14px);
+      border: 1.5px solid rgba(250, 204, 21, 0.55);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      text-align: center;
+    }
+    .bb-results-card[hidden] { display: none; }
+    .bb-results-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    .bb-res-stat {
+      padding: 10px 8px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      font: 700 12px/1.3 var(--font-mono, monospace);
+    }
+    .bb-res-stat strong { display: block; font-size: 18px; color: #facc15; }
+
+    /* Docked Orchid & Psychedelic Console */
+    .bb-fx-drawer {
+      width: 100%;
+      box-sizing: border-box;
+      border-radius: 20px;
+      background: rgba(11, 15, 34, 0.78);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(192, 132, 252, 0.45);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42), 0 0 28px rgba(168, 85, 247, 0.16);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .bb-fx-drawer[hidden] { display: none; }
+    .bb-fx-drawer.is-collapsed .bb-fx-body { display: none; }
+    .bb-fx-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font: 700 13px/1.2 var(--font-display, system-ui, sans-serif);
+      color: #f5d0fe;
+    }
+    .bb-fx-body {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .bb-mood-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .bb-mood-grid .bb-mood-btn {
+      flex: 1 1 30%;
+      min-width: 82px;
+    }
+    .bb-orchid-keys {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .bb-mood-btn, .bb-orchid-btn {
+      padding: 7px 6px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e2e8f0;
+      font: 700 11px/1.2 var(--font-sans, system-ui, sans-serif);
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      touch-action: manipulation;
+    }
+    .bb-orchid-btn {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(168, 85, 247, 0.18));
+      font: 700 11px/1.2 var(--font-mono, monospace);
+      color: #f5d0fe;
+    }
+    .bb-orchid-btn.is-bar-chord {
+      border-color: #facc15;
+      box-shadow: 0 0 10px rgba(250, 204, 21, 0.25);
+    }
+    .bb-orchid-btn:active { transform: scale(0.94); background: #a855f7; color: #fff; }
+    .bb-mood-btn.is-active {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.65), rgba(236, 72, 153, 0.65));
+      border-color: #fff;
+      color: #fff;
+    }
+    .bb-fx-selects {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .bb-fx-selects select {
+      width: 100%;
+      font-size: 11px;
+      padding: 6px 4px;
+    }
+    .bb-xy-pad {
+      position: relative;
+      width: 100%;
+      height: 142px;
+      border-radius: 14px;
+      background:
+        radial-gradient(circle at 30% 30%, rgba(192, 132, 252, 0.35), transparent 55%),
+        radial-gradient(circle at 75% 75%, rgba(56, 189, 248, 0.28), transparent 55%),
+        rgba(7, 10, 24, 0.92);
+      border: 1px solid rgba(192, 132, 252, 0.45);
+      touch-action: none;
+      user-select: none;
+      cursor: crosshair;
+      overflow: hidden;
+    }
+    .bb-xy-axis {
+      position: absolute;
+      font: 700 10px/1 var(--font-mono, monospace);
+      color: rgba(248, 250, 252, 0.55);
+      pointer-events: none;
+    }
+    .bb-xy-axis.x { bottom: 6px; left: 8px; }
+    .bb-xy-axis.y { top: 6px; right: 8px; }
+    .bb-xy-puck {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(circle at 32% 32%, #fff 0%, #f472b6 45%, #7c3aed 100%);
+      border: 2px solid #fff;
+      box-shadow: 0 0 18px rgba(236, 72, 153, 0.85);
+      pointer-events: none;
+    }
+    .bb-fx-readout {
+      font: 600 11px/1.2 var(--font-mono, monospace);
+      color: #cbd5e1;
+      display: flex;
+      justify-content: space-between;
+    }
+    .bb-perf-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .bb-perf-btn {
+      padding: 8px 6px;
+      border-radius: 10px;
+      border: 1px solid rgba(192, 132, 252, 0.35);
+      background: rgba(15, 23, 42, 0.78);
+      color: #e2e8f0;
+      font: 700 11px/1.1 var(--font-sans, system-ui, sans-serif);
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .bb-perf-btn.is-active {
+      background: linear-gradient(135deg, #f43f5e, #a855f7);
+      border-color: #fff;
+      color: #fff;
+      box-shadow: 0 0 14px rgba(244, 63, 94, 0.5);
+    }
+
+    @media (max-width: 959px) {
+      body.is-psych .bb-workspace.is-studio {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 600px) {
+      body { padding: calc(68px + env(safe-area-inset-top, 0px)) 8px calc(18px + env(safe-area-inset-bottom, 0px)); }
+      .bb-bar { padding: 10px 12px; }
+      .bb-grid-wrap { padding: 8px; }
+      .bb-step-nums, .bb-row { grid-template-columns: 72px repeat(16, minmax(0, 1fr)); gap: 2px; }
+      .bb-track-lbl { font-size: 10px; gap: 2px; padding-right: 2px; }
+      .bb-mute-btn { width: 16px; height: 16px; font-size: 8px; border-radius: 4px; }
+      .bb-step { height: 28px; border-radius: 5px; }
+      #bb-canvas { height: 290px; }
+      .bb-pad-btn { min-height: 52px; font-size: 13px; }
+      .bb-results-grid { grid-template-columns: repeat(2, 1fr); }
+      .bb-xy-pad { height: 118px; }
+      .bb-mood-grid .bb-mood-btn { flex: 1 1 44%; }
+    }
+  </style>
+</head>
+<body data-controls="Studio: Tap/drag grid pads & switch Bars A-D to build a 4-bar song! Psychedelic Mode: Pick an Album Era, jam Orchid chords, tweak Arp/Nangs/Bass, drag XY FX, or trigger Washout & CD Skip. Rhythm Play: Tap D / F / J / K.">
+  <canvas id="bb-bg-canvas" aria-hidden="true"></canvas>
+
+  <header class="hud-top">
+    <div class="hud-brand">
+      <span class="hud-logo">🎵</span>
+      <div>
+        <strong>BeatBlox Studio</strong>
+        <div class="hud-sub" id="bb-sub">4-Bar Synth Song &amp; Rhythm Tap</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <a class="btn icon" id="btn-leave" href="/#/home" target="_top" title="Back to Hub">🏠</a>
+    </div>
+  </header>
+
+  <main class="bb-shell">
+    <section class="bb-bar">
+      <div class="bb-controls">
+        <button class="btn btn-play btn-sm" id="btn-mode-studio" type="button">🎛️ Beat Maker</button>
+        <button class="btn btn-daily btn-sm" id="btn-start" type="button">▶ Play Rhythm Run</button>
+        <button class="btn btn-ghost btn-sm" id="btn-preview" type="button">🔊 Loop Song</button>
+        <button class="btn btn-psych btn-sm" id="btn-psychedelic" type="button" aria-pressed="false">🌀 Psychedelic</button>
+        <span class="bb-chord-pill" id="bb-chord-pill" hidden>Fmaj7</span>
+      </div>
+      <div class="bb-controls">
+        <select id="bb-preset" class="market-select" aria-label="Beat Preset">
+          <optgroup label="Tame Impala Song Starters">
+            <option value="less_i_know">🎸 The Less I Know (117 BPM)</option>
+            <option value="let_it_happen">💿 Let It Happen (125 BPM)</option>
+            <option value="borderline">🌅 Borderline (98 BPM)</option>
+            <option value="elephant">🐘 Elephant (123 BPM)</option>
+            <option value="eventually">⚡ Eventually (92 BPM)</option>
+            <option value="nangs_euphoria">🌀 Nangs (96 BPM)</option>
+            <option value="apocalypse_dreams">🌊 Apocalypse Dreams (112 BPM)</option>
+          </optgroup>
+          <optgroup label="Studio Originals">
+            <option value="neon_arcade" selected>Neon Arcade (122 BPM)</option>
+            <option value="lofi_chill">Lo-Fi Chill (92 BPM)</option>
+            <option value="boss_synth">Boss Synth (140 BPM)</option>
+            <option value="currents_flow">🌀 Currents Flow (108 BPM)</option>
+            <option value="elephant_crunch">🌀 Elephant Crunch (123 BPM)</option>
+            <option value="slow_rush_disco">🌀 Slow Rush Disco (118 BPM)</option>
+            <option value="breathe_deeper">🌀 Breathe Deeper (120 BPM)</option>
+            <option value="solitude_motorik">🌀 Solitude Motorik (114 BPM)</option>
+          </optgroup>
+        </select>
+        <label class="bb-slider-lbl">
+          BPM <span id="bb-bpm-val">122</span>
+          <input id="bb-bpm" type="range" min="80" max="160" value="122" style="width:68px;">
+        </label>
+        <label class="bb-slider-lbl">
+          SWING <span id="bb-swing-val">0%</span>
+          <input id="bb-swing" type="range" min="0" max="65" value="0" style="width:58px;">
+        </label>
+        <button class="btn btn-ghost btn-sm" id="btn-random" type="button" title="Randomize Active Bar">🎲</button>
+        <button class="btn btn-ghost btn-sm" id="btn-clear" type="button" title="Clear Active Bar">🧹</button>
+      </div>
+    </section>
+
+    <div class="bb-workspace is-studio" id="bb-workspace">
+      <section class="bb-grid-wrap" id="bb-studio-panel" aria-label="16-Step Beat Sequencer">
+        <div class="bb-song-bar">
+          <div class="bb-bar-tabs" id="bb-bar-tabs" aria-label="Song Bars A to D"></div>
+          <div class="bb-song-actions">
+            <button class="bb-mini-btn is-on" id="btn-song-chain" type="button" title="Play Bars A through D in sequence">🔗 Song A→D</button>
+            <button class="bb-mini-btn" id="btn-copy-bar" type="button" title="Copy active bar to next bar">📋 Copy→Next</button>
+            <button class="bb-mini-btn" id="btn-fill-bar4" type="button" title="Add turnaround drum fill to Bar D">🥁 Fill D</button>
+            <button class="bb-mini-btn" id="btn-share-song" type="button" title="Copy shareable song link">🔗 Share</button>
+            <button class="bb-mini-btn" id="btn-export-wav" type="button" title="Render & download WAV audio">⬇ WAV</button>
+          </div>
+        </div>
+        <div class="bb-step-nums" id="bb-step-nums"></div>
+        <div id="bb-sequencer-grid"></div>
+      </section>
+
+      <aside class="bb-fx-drawer" id="bb-fx-drawer" hidden aria-label="Orchid & Psychedelic Console">
+        <div class="bb-fx-head">
+          <span>🌀 Orchid &amp; Psychedelic Console</span>
+          <button class="btn btn-ghost btn-sm" id="btn-fx-collapse" type="button" aria-label="Collapse FX Drawer">_</button>
+        </div>
+        <div class="bb-fx-body">
+          <div class="bb-mood-grid" id="bb-mood-grid"></div>
+          <div class="bb-orchid-keys" id="bb-orchid-keys" aria-label="Orchid Chord Jam Pads"></div>
+          <div class="bb-fx-selects">
+            <select id="bb-voicing" class="market-select" aria-label="Orchid Chord Voicing">
+              <option value="open">Orchid Spread</option>
+              <option value="strum">Harp Strum</option>
+              <option value="lush9">Shimmer 9th</option>
+              <option value="tight">Close Juno</option>
+              <option value="slop">Analog Slop</option>
+            </select>
+            <select id="bb-synth-mode" class="market-select" aria-label="Synth Mode">
+              <option value="pad">Juno Pad</option>
+              <option value="stab">Disco Stab</option>
+              <option value="arp_up">Earworm Arp</option>
+              <option value="nangs">Nangs Pulse</option>
+            </select>
+            <select id="bb-bass-mode" class="market-select" aria-label="Bass Tone">
+              <option value="picked">Hofner Pick</option>
+              <option value="sub">Warm Sub</option>
+              <option value="octave">Disco Octave</option>
+              <option value="fuzz">Lonerism Fuzz</option>
+            </select>
+          </div>
+          <div class="bb-xy-pad" id="bb-xy-pad" role="slider" aria-label="Phaser and Filter XY Pad" tabindex="0">
+            <span class="bb-xy-axis x">PHASER →</span>
+            <span class="bb-xy-axis y">↑ FILTER / DELAY ↓</span>
+            <div class="bb-xy-puck" id="bb-xy-puck" style="left:58%;top:38%;"></div>
+          </div>
+          <div class="bb-fx-readout" id="bb-fx-readout">
+            <span>PHASER 58%</span>
+            <span>FILTER 62%</span>
+            <span>DELAY 44%</span>
+          </div>
+          <div class="bb-perf-strip" id="bb-perf-strip">
+            <button class="bb-perf-btn" id="btn-fx-washout" type="button" title="Apocalypse Dreams Filter + Reverb Washout">🌊 Washout</button>
+            <button class="bb-perf-btn" id="btn-fx-skip" type="button" title="Let It Happen CD-Skip Stutter">💿 CD Skip</button>
+            <button class="bb-perf-btn is-active" id="btn-fx-sidechain" type="button" title="Kick-ducking Sidechain Pump">💓 Pump</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <section class="bb-lane-stage" id="bb-play-panel" hidden>
+      <div class="bb-bar bb-play-hud">
+        <div class="bb-stats">
+          <span id="bb-score">SCORE 0</span>
+          <span id="bb-combo">COMBO 0x</span>
+          <span id="bb-judge" style="color:#38bdf8;">READY!</span>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="btn-stop-run" type="button">⏹ Back to Studio</button>
+      </div>
+      <canvas id="bb-canvas" width="780" height="440"></canvas>
+      <div class="bb-lane-pads" id="bb-lane-pads"></div>
+      <div class="bb-results-card" id="bb-results-card" hidden>
+        <strong style="font-size:18px;color:#facc15;" id="bb-res-title">SESSION COMPLETE!</strong>
+        <div class="bb-results-grid">
+          <div class="bb-res-stat"><strong id="bb-res-score">0</strong>SCORE</div>
+          <div class="bb-res-stat"><strong id="bb-res-acc">100%</strong>ACCURACY</div>
+          <div class="bb-res-stat"><strong id="bb-res-combo">0x</strong>MAX COMBO</div>
+          <div class="bb-res-stat"><strong id="bb-res-reward">+0 DB</strong>REWARD</div>
+        </div>
+        <div class="bb-controls" style="justify-content:center;">
+          <button class="btn btn-daily btn-sm" id="btn-replay-run" type="button">🔁 Replay Run</button>
+          <button class="btn btn-ghost btn-sm" id="btn-res-studio" type="button">🎛️ Back to Studio</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./js/core/shell.js"></script>
+  <script type="module" src="./js/beatblox/main.js"></script>
+</body>
+</html>

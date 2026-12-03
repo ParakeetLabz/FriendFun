@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DOOMBLOX — DashBlox</title>
+  <meta name="description" content="Whimsical 3D dungeon labyrinth adventure in DashBlox. Explore procedural dungeons, collect Dungeon Mods, and boop goofy critters with silly gadgets!">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@600;700&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/game.css">
+  <link rel="modulepreload" href="./js/vendor/three.module.js">
+  <style>
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    /* Keep top bar above modals so #btn-leave, #btn-mute, #btn-pause remain unoccluded */
+    .hud-top {
+      z-index: 50;
+      pointer-events: none;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .hud-top > * {
+      pointer-events: auto;
+    }
+
+    .doom-meta-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 16px;
+      background: rgba(13, 20, 41, 0.88);
+      border: 1.5px solid rgba(56, 189, 248, 0.28);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 12px 28px rgba(0, 0, 0, 0.45);
+      flex-wrap: wrap;
+      max-width: min(46vw, 480px);
+    }
+    .doom-pill {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+    .doom-pill.sector { color: #38bdf8; border-color: rgba(56, 189, 248, 0.4); }
+    .doom-pill.keys { color: #fde047; border-color: rgba(250, 204, 21, 0.35); }
+    .doom-pill.seed { color: #a5b4fc; }
+    .doom-pill.mutator { color: #f472b6; border-color: rgba(244, 114, 182, 0.4); }
+
+    .doom-score-card {
+      position: static;
+      transform: none;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 7px 18px;
+      border-radius: 16px;
+      background: rgba(13, 20, 41, 0.9);
+      border: 1.5px solid rgba(250, 204, 21, 0.32);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 28px rgba(0, 0, 0, 0.45);
+    }
+    .doom-score-val {
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 800;
+      color: #f8fafc;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+    .doom-combo-badge {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #f97316, #f43f5e);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(244, 63, 94, 0.35);
+      min-width: 42px;
+      text-align: center;
+    }
+
+    /* Boss Bar */
+    .boss-bar {
+      position: fixed;
+      top: 74px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(460px, calc(100vw - 24px));
+      padding: 8px 14px;
+      z-index: 22;
+      pointer-events: none;
+      background: rgba(20, 10, 24, 0.9);
+      border-color: rgba(244, 63, 94, 0.55);
+    }
+    .boss-bar[hidden] { display: none !important; }
+    .boss-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #fda4af;
+      margin-bottom: 5px;
+    }
+    .boss-track {
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+    }
+    .boss-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #f43f5e, #fb923c);
+      transition: width 0.1s linear;
+    }
+
+    /* Crosshair, Hitmarker, Vignette, Popups */
+    .doom-crosshair {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: 18px;
+      height: 18px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 18;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+    body.state-playing .doom-crosshair { opacity: 1; }
+    .doom-crosshair::before,
+    .doom-crosshair::after {
+      content: '';
+      position: absolute;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 0 6px rgba(0, 180, 255, 0.8);
+    }
+    .doom-crosshair::before { left: 8px; top: 0; width: 2px; height: 18px; }
+    .doom-crosshair::after { top: 8px; left: 0; width: 18px; height: 2px; }
+
+    .doom-hitmarker {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 28px;
+      font-weight: 900;
+      color: #fde047;
+      text-shadow: 0 0 10px rgba(244, 63, 94, 0.95);
+      pointer-events: none;
+      z-index: 19;
+    }
+    .doom-hitmarker[hidden] { display: none !important; }
+    .doom-hitmarker.kill { color: #f43f5e; transform: translate(-50%, -50%) scale(1.22); }
+
+    #damage-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 17;
+      opacity: 0;
+      transition: opacity 0.08s ease-out;
+      box-shadow: inset 0 0 90px rgba(244, 63, 94, 0.75);
+    }
+
+    #floating-popups {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      overflow: hidden;
+    }
+    .doom-popup {
+      position: absolute;
+      left: 50%;
+      top: 42%;
+      transform: translate(-50%, 0);
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 16px;
+      color: #fde047;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+      animation: doomFloat 0.85s ease-out forwards;
+      white-space: nowrap;
+    }
+    @keyframes doomFloat {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -46px) scale(1.06); }
+    }
+
+    /* Automap Dock (top-right below hud-top; button stays above canvas so expanding never occludes it) */
+    .automap-dock {
+      position: fixed;
+      top: 76px;
+      right: 14px;
+      z-index: 24;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+      pointer-events: auto;
+    }
+    .automap-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #7dd3fc;
+    }
+    #btn-automap-toggle {
+      padding: 4px 8px;
+      min-height: 26px;
+      font-size: 11px;
+      border-radius: 8px;
+    }
+    #hud-automap {
+      width: 136px;
+      height: 136px;
+      border-radius: 10px;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: #060b18;
+      display: block;
+    }
+    .automap-dock.expanded #hud-automap {
+      width: 248px;
+      height: 248px;
+    }
+
+    /* Bottom Combat HUD */
+    .hud-bottom {
+      position: fixed;
+      left: 14px;
+      right: 14px;
+      bottom: 14px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+      z-index: 22;
+    }
+    .doom-vitals-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      pointer-events: auto;
+      max-width: min(460px, 62vw);
+    }
+    #hud-portrait {
+      width: 68px;
+      height: 68px;
+      border-radius: 12px;
+      border: 2px solid rgba(56, 189, 248, 0.45);
+      background: #070d1f;
+      flex-shrink: 0;
+      display: block;
+    }
+    .vitals-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 140px;
+    }
+    .vital-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .vital-lbl {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: #94a3b8;
+      width: 34px;
+    }
+    .vital-num {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 800;
+      min-width: 40px;
+      font-variant-numeric: tabular-nums;
+    }
+    .vital-num.hp { color: #4ade80; }
+    .vital-num.armor { color: #38bdf8; }
+    .vital-track {
+      flex: 1;
+      height: 8px;
+      min-width: 72px;
+      border-radius: 999px;
+      background: rgba(2, 6, 23, 0.75);
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    #hud-hp-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #22c55e, #4ade80);
+      transition: width 0.12s ease;
+    }
+    #hud-armor-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #0ea5e9, #38bdf8);
+      transition: width 0.12s ease;
+    }
+    .doom-badges-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      max-width: 240px;
+    }
+    .doom-badge-chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #f8fafc;
+    }
+
+    .doom-weapon-card {
+      padding: 10px 16px;
+      text-align: right;
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 190px;
+    }
+    #hud-weapon {
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 700;
+      color: #38bdf8;
+    }
+    #hud-ammo {
+      font-family: var(--font-mono);
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 1.05;
+      color: #f8fafc;
+      font-variant-numeric: tabular-nums;
+    }
+    .weapon-strip {
+      display: flex;
+      gap: 4px;
+      justify-content: flex-end;
+      margin-top: 2px;
+    }
+    .w-slot {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #94a3b8;
+    }
+    .w-slot.active {
+      background: rgba(0, 180, 255, 0.28);
+      border-color: #38bdf8;
+      color: #fff;
+    }
+
+    /* Modals centered below top bar so .hud-top remains unoccluded */
+    .doom-modal {
+      position: fixed;
+      inset: 0;
+      padding: 76px 14px 18px;
+      display: grid;
+      place-items: center;
+      background: rgba(5, 8, 20, 0.84);
+      z-index: 40;
+      overflow-y: auto;
+    }
+    .doom-modal[hidden] { display: none !important; }
+    .doom-modal-card {
+      width: min(560px, 100%);
+      padding: 24px 22px;
+      text-align: center;
+      background: rgba(15, 23, 42, 0.95);
+    }
+    .doom-modal-card h2 {
+      margin: 0 0 8px;
+      font-size: clamp(22px, 4vw, 30px);
+    }
+    .doom-subtitle {
+      color: #cbd5e1;
+      font-size: 14px;
+      margin: 0 0 16px;
+      line-height: 1.45;
+    }
+    .start-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+    .controls-legend {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px 12px;
+      text-align: left;
+      font-size: 12px;
+      color: #cbd5e1;
+      background: rgba(8, 13, 25, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .controls-legend strong { color: #38bdf8; }
+    .start-best {
+      margin-top: 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #fde047;
+    }
+
+    /* Mod Draft Grid */
+    .mod-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .mod-card {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: left;
+      gap: 6px;
+      padding: 14px 12px;
+      border-radius: 14px;
+      background: rgba(13, 20, 41, 0.92);
+      border: 1.5px solid rgba(56, 189, 248, 0.35);
+      color: #f8fafc;
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .mod-card:hover:not(:disabled) {
+      transform: translateY(-2px);
+      border-color: #facc15;
+      box-shadow: 0 10px 24px rgba(0, 180, 255, 0.25);
+    }
+    .mod-card:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+    .mod-icon { font-size: 24px; line-height: 1; }
+    .mod-name { font-family: var(--font-display); font-weight: 700; font-size: 14px; }
+    .mod-stack { font-family: var(--font-mono); font-size: 11px; color: #38bdf8; }
+    .mod-desc { font-size: 12px; color: #cbd5e1; line-height: 1.35; }
+
+    /* Game Over Stats */
+    .go-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin: 14px 0 18px;
+    }
+    .go-stat {
+      background: rgba(8, 13, 25, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 10px 8px;
+      min-width: 0;
+    }
+    .go-stat span {
+      display: block;
+      font-size: 11px;
+      text-transform: uppercase;
+      color: #94a3b8;
+      margin-bottom: 2px;
+    }
+    .go-stat strong {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 18px;
+      color: #f8fafc;
+      overflow-wrap: anywhere;
+    }
+
+    /* Dual-Zone Touch Controls (kept clear of #db-social-dock at left:14px;bottom:14px) */
+    #touch-controls {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 35;
+      display: none;
+    }
+    body.touch-enabled.state-playing #touch-controls {
+      display: block;
+    }
+    .touch-pad {
+      position: fixed;
+      bottom: 72px;
+      width: 104px;
+      height: 104px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.56);
+      border: 2px solid rgba(56, 189, 248, 0.45);
+      pointer-events: auto;
+      touch-action: none;
+      display: grid;
+      place-items: center;
+    }
+    #touch-move-pad { left: 12px; }
+    #touch-aim-pad { right: 12px; border-color: rgba(250, 204, 21, 0.45); }
+    .touch-knob {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: rgba(248, 250, 252, 0.84);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+      pointer-events: none;
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .touch-btn {
+      position: fixed;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      background: rgba(15, 23, 42, 0.62);
+      color: #f8fafc;
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 800;
+      pointer-events: auto;
+      touch-action: none;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+    }
+    .touch-btn.active {
+      background: linear-gradient(135deg, var(--primary), var(--primary-2));
+      border-color: #fff;
+      transform: scale(0.93);
+    }
+    #touch-fire { right: 14px; bottom: 186px; background: rgba(225, 29, 72, 0.72); border-color: rgba(253, 164, 175, 0.7); }
+    #touch-dash { right: 74px; bottom: 186px; }
+    #touch-jump { right: 124px; bottom: 96px; }
+    #touch-next-weapon { right: 124px; bottom: 16px; width: 58px; height: 44px; border-radius: 12px; }
+
+    /* Mobile / Narrow Viewport Adjustments (390x844 safe) */
+    @media (max-width: 720px) {
+      .hud-top {
+        top: 6px;
+        left: 6px;
+        right: 6px;
+        gap: 4px;
+        flex-wrap: wrap;
+        max-width: calc(100vw - 12px);
+      }
+      .doom-meta-card {
+        padding: 5px 8px;
+        gap: 4px;
+        max-width: calc(100vw - 12px);
+      }
+      .doom-pill { font-size: 10px; padding: 2px 5px; }
+      .doom-score-card { padding: 4px 10px; gap: 6px; }
+      .doom-score-val { font-size: 16px; }
+      .doom-combo-badge { font-size: 11px; padding: 2px 7px; min-width: 32px; }
+      .top-actions .btn { min-height: 36px; padding: 5px 8px; font-size: 12px; }
+      .top-actions .btn.icon { width: 36px; height: 36px; }
+      .automap-dock { top: 88px; right: 6px; padding: 5px; }
+      #hud-automap { width: 96px; height: 96px; }
+      .automap-dock.expanded #hud-automap { width: 192px; height: 192px; }
+      .boss-bar { top: 90px; left: 6px; transform: none; width: calc(100vw - 128px); }
+      .hud-bottom {
+        left: 6px;
+        right: 6px;
+        bottom: 6px;
+        gap: 6px;
+      }
+      body.touch-enabled.state-playing .hud-bottom {
+        bottom: 248px;
+      }
+      .doom-vitals-card {
+        padding: 6px 8px;
+        gap: 6px;
+        max-width: 58vw;
+      }
+      #hud-portrait { width: 46px; height: 46px; }
+      .vitals-bars { min-width: 84px; gap: 3px; }
+      .vital-lbl { font-size: 9px; width: 26px; }
+      .vital-num { font-size: 13px; min-width: 28px; }
+      .vital-track { min-width: 42px; height: 6px; }
+      .doom-weapon-card { padding: 6px 8px; min-width: 112px; }
+      #hud-weapon { font-size: 11px; }
+      #hud-ammo { font-size: 18px; }
+      .w-slot { font-size: 9px; padding: 1px 4px; }
+      .mod-grid { grid-template-columns: 1fr; }
+      .go-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .controls-legend { grid-template-columns: 1fr; }
+    }
+  </style>
+  <script type="importmap">{"imports":{"three":"./js/vendor/three.module.js"}}</script>
+</head>
+<body class="dark-hud state-title">
+  <h1 class="sr-only">DOOMBLOX — DashBlox</h1>
+  <canvas id="game-canvas" tabindex="0"></canvas>
+
+  <div id="loading" class="loading">
+    <div class="loading-logo"><span class="cube"></span>DOOMBLOX</div>
+    <div class="loading-bar"><div></div></div>
+    <p>Opening Whimsical Dungeon Labyrinth…</p>
+  </div>
+
+  <div id="damage-vignette" aria-hidden="true"></div>
+  <div id="crosshair" class="doom-crosshair" aria-hidden="true"></div>
+  <div id="hitmarker" class="doom-hitmarker" hidden aria-hidden="true">✕</div>
+  <div id="floating-popups" aria-hidden="true"></div>
+
+  <header class="hud-top">
+    <div class="doom-meta-card">
+      <span class="doom-pill sector" id="hud-sector">SEC 1</span>
+      <span class="doom-pill keys" id="hud-keys">🔑 0/0</span>
+      <span class="doom-pill seed" id="hud-seed">SEED —</span>
+      <span class="doom-pill mutator" id="hud-mutator" hidden></span>
+    </div>
+
+    <div class="doom-score-card">
+      <span class="doom-score-val" id="hud-score">0</span>
+      <span class="doom-combo-badge" id="hud-combo">x1</span>
+    </div>
+
+    <nav class="top-actions">
+      <button class="btn icon" id="btn-pause" type="button" title="Pause (P)">⏸️</button>
+      <button class="btn icon" id="btn-mute" type="button" title="Mute (M)" aria-pressed="false">🔊</button>
+      <a class="btn danger" id="btn-leave" href="/#/home" target="_top" title="Back to Hub">← Hub</a>
+    </nav>
+  </header>
+
+  <div id="hud-boss-bar" class="glass boss-bar" hidden>
+    <div class="boss-head">
+      <span id="hud-boss-name">MEGA GOOFBOSS</span>
+      <span id="hud-boss-hp">0 / 0</span>
+    </div>
+    <div class="boss-track">
+      <div class="boss-fill" id="hud-boss-fill"></div>
+    </div>
+  </div>
+
+  <div id="banner" class="banner"></div>
+
+  <aside class="glass automap-dock" id="automap-dock" aria-label="Sector Automap">
+    <div class="automap-head">
+      <span>🗺️ MAP</span>
+      <button class="btn" id="btn-automap-toggle" type="button" aria-expanded="false" title="Expand Automap (Tab)">⤢</button>
+    </div>
+    <canvas id="hud-automap" width="248" height="248"></canvas>
+  </aside>
+
+  <div class="hud-bottom">
+    <div class="glass doom-vitals-card">
+      <canvas id="hud-portrait" width="76" height="76"></canvas>
+      <div class="vitals-bars">
+        <div class="vital-row">
+          <span class="vital-lbl">HP</span>
+          <strong class="vital-num hp" id="hud-hp">100</strong>
+          <div class="vital-track"><div id="hud-hp-fill"></div></div>
+        </div>
+        <div class="vital-row">
+          <span class="vital-lbl">ARM</span>
+          <strong class="vital-num armor" id="hud-armor">0</strong>
+          <div class="vital-track"><div id="hud-armor-fill"></div></div>
+        </div>
+        <div class="doom-badges-row" id="hud-buffs"></div>
+        <div class="doom-badges-row" id="hud-mods"></div>
+      </div>
+    </div>
+
+    <div class="glass doom-weapon-card">
+      <div id="hud-weapon">Bubble Wand</div>
+      <div id="hud-ammo">40</div>
+      <div class="weapon-strip" id="weapon-strip">
+        <span class="w-slot" data-slot="1">1🧤</span>
+        <span class="w-slot active" data-slot="2">2🫧</span>
+        <span class="w-slot" data-slot="3">3🎉</span>
+        <span class="w-slot" data-slot="4">4💨</span>
+        <span class="w-slot" data-slot="5">5🥧</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Start Modal -->
+  <div class="doom-modal" id="start-modal">
+    <div class="glass doom-modal-card">
+      <h2>🎉 DOOMBLOX</h2>
+      <p class="doom-subtitle">
+        Explore hilarious 3D dungeon labyrinths, collect Key Gems, draft silly Dungeon Mods, and boop goofy critters with slapstick gadgets!
+      </p>
+      <div class="start-actions">
+        <button class="btn btn-play" id="btn-start-endless" type="button">🎉 Endless Adventure</button>
+        <button class="btn primary" id="btn-start-daily" type="button">📅 Daily UTC Seed</button>
+      </div>
+      <div class="controls-legend">
+        <div><strong>WASD / ↑↓</strong> Move &amp; Strafe</div>
+        <div><strong>Mouse / ←→ / Q E</strong> Aim &amp; Turn</div>
+        <div><strong>Click / F / Enter</strong> Use Silly Gadget</div>
+        <div><strong>Shift / RMB</strong> Zoomies Dash</div>
+        <div><strong>Space</strong> Jump</div>
+        <div><strong>1–5 / Wheel</strong> Switch Gadget</div>
+        <div><strong>Tab</strong> Expand Automap</div>
+        <div><strong>P / Esc</strong> Pause • <strong>M</strong> Mute</div>
+      </div>
+      <div class="start-best" id="start-best">Personal Best: 0</div>
+    </div>
+  </div>
+
+  <!-- Dungeon Mod Draft Modal -->
+  <div class="doom-modal" id="draft-modal" hidden>
+    <div class="glass doom-modal-card">
+      <h2>✨ DUNGEON MOD DRAFT</h2>
+      <p class="doom-subtitle">Dungeon cleared! Pick one silly Dungeon Mod upgrade before hopping into the next dungeon.</p>
+      <div class="mod-grid">
+        <button class="mod-card" data-mod-idx="0" type="button"></button>
+        <button class="mod-card" data-mod-idx="1" type="button"></button>
+        <button class="mod-card" data-mod-idx="2" type="button"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Modal -->
+  <div class="doom-modal" id="pause-modal" hidden>
+    <div class="glass doom-modal-card" style="max-width: 420px;">
+      <h2>⏸️ ADVENTURE PAUSED</h2>
+      <p class="doom-subtitle">Take a breather, Explorer. Your dungeon progress is safely saved.</p>
+      <div class="start-actions">
+        <button class="btn btn-play" id="btn-resume" type="button">▶ Resume</button>
+        <button class="btn danger" id="btn-restart-pause" type="button">🔁 Restart Run</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div class="doom-modal" id="gameover-modal" hidden>
+    <div class="glass doom-modal-card">
+      <h2 id="go-title">😴 COZY CATNAP</h2>
+      <p class="doom-subtitle">Adventure summary uploaded to DashBlox telemetry.</p>
+      <div class="go-stats">
+        <div class="go-stat"><span>Score</span><strong id="go-score">0</strong></div>
+        <div class="go-stat"><span>Dungeon</span><strong id="go-sector">1</strong></div>
+        <div class="go-stat"><span>Giggles</span><strong id="go-kills">0</strong></div>
+        <div class="go-stat"><span>Coins</span><strong id="go-coins">0</strong></div>
+        <div class="go-stat"><span>XP Earned</span><strong id="go-xp">0</strong></div>
+      </div>
+      <div class="start-actions">
+        <button class="btn btn-play" id="btn-play-again" type="button">🎉 Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Dual-Zone Touch Controls -->
+  <div id="touch-controls">
+    <div id="touch-move-pad" class="touch-pad" aria-label="Move Pad">
+      <div class="touch-knob" id="touch-move-knob">MOVE</div>
+    </div>
+    <div id="touch-aim-pad" class="touch-pad" aria-label="Aim Pad">
+      <div class="touch-knob" id="touch-aim-knob">AIM</div>
+    </div>
+    <button id="touch-fire" class="touch-btn" type="button">BOOP</button>
+    <button id="touch-dash" class="touch-btn" type="button">DASH</button>
+    <button id="touch-jump" class="touch-btn" type="button">JUMP</button>
+    <button id="touch-next-weapon" class="touch-btn" type="button">GADGET ↻</button>
+  </div>
+
+  <script type="module" src="js/doom/main.js?v=202612021935"></script>
+  <script type="module" src="./js/core/shell.js"></script>
+</body>
+</html>
