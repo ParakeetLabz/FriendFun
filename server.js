@@ -222,7 +222,22 @@ const ADDONS = [
       { id: 'presence', label: 'Game Activity', description: 'What game you are currently playing' },
     ],
   },
+  {
+    id: 'voxelrush',
+    name: 'VoxelRush',
+    url: 'https://voxelrush.pages.dev',
+    description: 'Connect your FunTopia account to VoxelRush (117+ 3D voxel games). Choose what VoxelRush can see, then tap Open VoxelRush.',
+    permissions: [
+      { id: 'avatar', label: 'Avatar', description: 'Your FunTopia avatar colors' },
+      { id: 'name', label: 'Name', description: 'Your FunTopia username' },
+      { id: 'presence', label: 'Game Activity', description: 'What game you are playing in FunTopia' },
+    ],
+  },
 ];
+// u178: VoxelRush add-on link codes — FunTopia makes a one-time code (5 min),
+// VoxelRush trades it at /api/addons/voxelrush/redeem for only what the
+// player allowed. No FunTopia token ever leaves FunTopia.
+const vrCodes = new Map(); // code -> { name, at }
 const getAddonSettings = u => (u.addons && typeof u.addons === 'object') ? u.addons : {};
 
 async function seed() {
@@ -1119,6 +1134,28 @@ app.get('/api/addons/funworx/me', auth, async (req, res) => {
     out.online = !!st.online;
     if (st.gameId) { out.gameId = st.gameId; out.gameName = st.gameName || ''; }
   }
+  res.json(out);
+});
+
+app.post('/api/addons/voxelrush/link', auth, async (req, res) => {
+  const s = getAddonSettings(req.user).voxelrush || {};
+  if (!s.enabled) return res.status(403).json({ error: 'Turn on the VoxelRush add-on first' });
+  for (const [k, v] of vrCodes) if (Date.now() - v.at > 5 * 60 * 1000) vrCodes.delete(k);
+  const code = crypto.randomBytes(16).toString('hex');
+  vrCodes.set(code, { name: req.user.name, at: Date.now() });
+  res.json({ code, url: `https://voxelrush.pages.dev/?funtopia=${code}` });
+});
+app.get('/api/addons/voxelrush/redeem', async (req, res) => {
+  const code = String(req.query.code || '');
+  const c = vrCodes.get(code); vrCodes.delete(code);
+  if (!c || Date.now() - c.at > 5 * 60 * 1000) return res.status(404).json({ error: 'Link expired — open VoxelRush from FunTopia again' });
+  const { data: u } = await supabase.from('users').select('name,avatar,addons').eq('name', c.name).maybeSingle();
+  const s = (u && getAddonSettings(u).voxelrush) || {};
+  if (!u || !s.enabled) return res.status(403).json({ error: 'VoxelRush add-on is off' });
+  const out = { funtopia: true };
+  if (s.name !== false) out.name = u.name;
+  if (s.avatar !== false) out.avatar = u.avatar?.colors || null;
+  if (s.presence !== false) { const st = await statusOf(u.name); out.online = !!st.online; if (st.gameId) { out.gameId = st.gameId; out.gameName = st.gameName || ''; } }
   res.json(out);
 });
 

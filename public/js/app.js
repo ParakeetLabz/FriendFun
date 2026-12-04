@@ -2116,7 +2116,7 @@ async function addonsPage() {
     <div class="addon-list">${addons.map(a => `
       <div class="addon-card" data-addon="${esc(a.id)}">
         <div class="addon-head">
-          <div><h2>${esc(a.name)}</h2><p class="muted">${esc(a.description)}</p></div>
+          <div><h2>${esc(a.name)}</h2><p class="muted">${esc(a.description)}</p>${a.url && a.settings.enabled ? `<button class="btn-primary addon-open" style="margin-top:6px">Open ${esc(a.name)} ↗</button>` : ''}</div>
           <label class="switch"><input type="checkbox" class="addon-enabled" ${a.settings.enabled ? 'checked' : ''}><span></span></label>
         </div>
         <div class="addon-perms ${a.settings.enabled ? '' : 'disabled'}">
@@ -2134,8 +2134,14 @@ async function addonsPage() {
           const settings = { enabled: enabledEl.checked };
           card.querySelectorAll('[data-perm]').forEach(cb => { settings[cb.dataset.perm] = cb.checked; });
           const r = await api('POST', '/api/addons/' + encodeURIComponent(id), settings);
-          if (r.ok) { toast(esc(id) + (settings.enabled ? ' enabled' : ' disabled')); addonsPage(); }
+          if (r.ok) { toast((card.querySelector('h2')?.textContent || id) + (settings.enabled ? ' enabled' : ' disabled')); addonsPage(); }
           else toast('Could not save');
+        };
+        const openBtn = card.querySelector('.addon-open');
+        if (openBtn) openBtn.onclick = async () => {
+          const w = window.open('about:blank', '_blank');
+          try { const r = await api('POST', '/api/addons/' + encodeURIComponent(id) + '/link'); if (w) w.location = r.url; else location.href = r.url; }
+          catch (e) { if (w) w.close(); toast(e.message || 'Could not open', true); }
         };
         enabledEl.addEventListener('change', save);
         card.querySelectorAll('[data-perm]').forEach(cb => cb.addEventListener('change', save));
