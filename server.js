@@ -11,6 +11,7 @@ import { createCalling } from './calling.js';
 import { createVerify } from './verify.js';
 import { linkParentChild } from './family.js';
 import { seedDashblox } from './dashblox.js';
+import { seedVoxelrush } from './voxelrush.js';
 import { actingParentCol, actingSessions, clearActingSession, forbidActing, dmsActingCol } from './parent.js';
 import { createGameVerify } from './gameverify.js';
 import { createForums } from './forums.js';
@@ -261,6 +262,8 @@ async function seed() {
 
 seed().catch(console.error);
 seedDashblox(supabase).then(() => { gl.at = 0; }).catch(e => console.warn('[dashblox] cleanup failed:', e.message));
+const vrSeed = () => seedVoxelrush(supabase).then(() => { gl.at = 0; }).catch(e => console.warn('[voxelrush] seed failed:', e.message));
+setTimeout(vrSeed, 5000); setInterval(vrSeed, 6 * 60 * 60 * 1000);
 
 // presence
 const presence = new Map();

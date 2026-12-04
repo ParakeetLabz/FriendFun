@@ -1190,10 +1190,10 @@ async function playPage(id, server, autoVoice) {
   me = await api('GET', '/api/me');
   const wasOverlay = overlayMode;
   if (wasOverlay) app.classList.add('fullscreen'); else app.className = 'fullscreen';
-  // DashBlox game (u171): its own page, played full-screen in a frame.
-  if (g.world?.dashblox && /^[a-z0-9_-]+$/.test(g.world.dashblox)) {
+  // VoxelRush game (u177): the real game from voxelrush.pages.dev, full-screen in a frame.
+  if (g.world?.voxelrush && /^[a-z0-9_-]+$/.test(g.world.voxelrush)) {
     api('POST', `/api/games/${id}/visit`).catch(() => {});
-    app.innerHTML = `<div class="play-container" style="position:fixed;inset:0;background:#0b1021;z-index:50"><iframe src="/dashblox/${g.world.dashblox}.html" style="width:100%;height:100%;border:0;display:block" allow="fullscreen; autoplay; gamepad; clipboard-write"></iframe><div style="position:absolute;bottom:6px;right:10px;z-index:2;font-size:11px;color:#fff;opacity:.7;pointer-events:none;text-shadow:0 1px 2px #000">© 2026 FunTopia</div><button class="btn dbx-exit" style="position:absolute;top:10px;left:10px;z-index:2;padding:6px 12px;border-radius:10px">← FunTopia</button></div>`;
+    app.innerHTML = `<div class="play-container" style="position:fixed;inset:0;background:#0b1020;z-index:50"><iframe src="https://voxelrush.pages.dev/games/${g.world.voxelrush}" style="width:100%;height:100%;border:0;display:block" allow="fullscreen; autoplay; gamepad; clipboard-write"></iframe><button class="btn dbx-exit" style="position:absolute;top:10px;left:10px;z-index:2;padding:6px 12px;border-radius:10px">← FunTopia</button></div>`;
     const exit = () => { cleanup = null; if (wasOverlay && window.__closeLobbyOverlay) window.__closeLobbyOverlay(); else history.length > 1 ? history.back() : (location.hash = '#/home'); };
     app.querySelector('.dbx-exit').onclick = exit;
     cleanup = () => {};
@@ -2372,3 +2372,22 @@ if (location.pathname.startsWith('/iknow')) {
 }
 
 route();
+
+// ---------- u177: "FunTopia is moving to VoxelRush" notice ----------
+(() => {
+  const KEY = 'ft_vr_notice_closed';
+  const bar = document.createElement('div');
+  bar.className = 'vr-notice';
+  bar.setAttribute('role', 'status');
+  bar.style.cssText = 'position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9999;max-width:calc(100% - 24px);box-sizing:border-box;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;padding:10px 14px;border-radius:14px;background:#0b1020;color:#fff;border:2px solid #ff7a1a;box-shadow:0 6px 24px rgba(0,0,0,.45);font:600 14px/1.3 system-ui,sans-serif;text-align:center';
+  bar.innerHTML = '<span>\u{1F680} <b>FunTopia is moving to VoxelRush!</b> 100+ new 3D games are waiting.</span><a href="https://voxelrush.pages.dev" target="_blank" rel="noopener" style="background:#ff7a1a;color:#0b1020;padding:6px 12px;border-radius:10px;text-decoration:none;font-weight:800">Go to VoxelRush</a><button aria-label="Close" style="background:none;border:0;color:#fff;font-size:18px;cursor:pointer;padding:0 4px">\u2715</button>';
+  bar.querySelector('button').onclick = () => { try { sessionStorage.setItem(KEY, '1'); } catch {} bar.remove(); };
+  const show = () => {
+    let closed = false; try { closed = sessionStorage.getItem(KEY) === '1'; } catch {}
+    const h = location.hash || '#/home';
+    const onHome = /^#\/(home|games)?$/.test(h) || h === '#FunTopia' || h === '#';
+    if (!closed && onHome && !/embed/i.test(location.pathname)) { if (!bar.isConnected) document.body.appendChild(bar); } else bar.remove();
+  };
+  window.addEventListener('hashchange', show);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show); else show();
+})();
