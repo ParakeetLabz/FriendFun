@@ -41,7 +41,12 @@ export async function lobbyPage(D) {
   };
   let mode = 'featured';
   let feat = pick(mode);
-  const featThumb = feat ? (feat.icon ? esc(feat.icon) : `<span class="ic">${icons.gamepad}</span>`) : `<span class="ic">${icons.gamepad}</span>`;
+  // 2.0: show real game art in the featured slot (was a dotted placeholder
+  // with an emoji). Stored thumbnails may be null for VR games until
+  // fillThumbs() seeds them — then the icon is the fallback.
+  const featThumb = feat?.thumbnail
+    ? `<img src="${esc(feat.thumbnail)}" alt="">`
+    : feat?.icon ? esc(feat.icon) : `<span class="ic">${icons.gamepad}</span>`;
   const recentId = (me.recent || [])[0];
   const recent = games.find(g => g.id === recentId);
 
@@ -120,7 +125,7 @@ export async function lobbyPage(D) {
         <button data-m="hangout"><span class="ic">${icons.home}</span> Hangout</button>
       </div>
       <div class="lb-feat">
-        <div class="lb-feat-thumb"><span>${featThumb}</span></div>
+        <div class="lb-feat-thumb">${featThumb}</div>
         <h2 class="lb-feat-name">${feat ? esc(feat.name) : 'No games yet'}</h2>
         <div class="lb-feat-meta">${feat ? `By @${esc(feat.creator || 'Funtopia')} · <span class="ic">${icons.people}</span> ${fmt(feat.playing || 0)} playing · <span class="ic">${icons.eye}</span> ${fmt(feat.visits || 0)}` : ''}</div>
       </div>
@@ -164,6 +169,11 @@ export async function lobbyPage(D) {
   const playBtn = app.querySelector('.lb-play');
   const setFeat = g => {
     feat = g;
+    // 2.0: swap the featured art too (before, only name/meta changed).
+    const thumbEl = app.querySelector('.lb-feat-thumb');
+    if (thumbEl) thumbEl.innerHTML = g?.thumbnail
+      ? `<img src="${esc(g.thumbnail)}" alt="">`
+      : g?.icon ? `<span>${esc(g.icon)}</span>` : `<span class="ic">${icons.gamepad}</span>`;
     app.querySelector('.lb-feat-name').textContent = g ? g.name : 'No games yet';
     app.querySelector('.lb-feat-meta').textContent = g ? `By @${g.creator || 'Funtopia'} · ${fmt(g.playing || 0)} playing · ${fmt(g.visits || 0)} visits` : '';
     playBtn.disabled = !g;

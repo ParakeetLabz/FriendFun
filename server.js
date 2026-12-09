@@ -11,7 +11,6 @@ import { createCalling } from './calling.js';
 import { createVerify } from './verify.js';
 import { linkParentChild } from './family.js';
 import { seedDashblox } from './dashblox.js';
-import { seedVoxelrush } from './voxelrush.js';
 import { actingParentCol, actingSessions, clearActingSession, forbidActing, dmsActingCol } from './parent.js';
 import { createGameVerify } from './gameverify.js';
 import { createForums } from './forums.js';
@@ -277,8 +276,29 @@ async function seed() {
 
 seed().catch(console.error);
 seedDashblox(supabase).then(() => { gl.at = 0; }).catch(e => console.warn('[dashblox] cleanup failed:', e.message));
-const vrSeed = () => seedVoxelrush(supabase).then(() => { gl.at = 0; }).catch(e => console.warn('[voxelrush] seed failed:', e.message));
-setTimeout(vrSeed, 5000); setInterval(vrSeed, 6 * 60 * 60 * 1000);
+// VoxelRush games removed (Dec 8, 2026): delete every seeded VoxelRush game
+// row (g_vr_*) from the games table at boot. Idempotent — after the first
+// run it matches zero rows. The VoxelRush ACCOUNT add-on (u178) is untouched;
+// this only removes the games.
+async function cleanupVoxelrushGames() {
+  const { error, count } = await supabase.from('games').delete({ count: 'exact' }).like('id', 'g_vr_%');
+  if (error) throw error;
+  if (count) console.log(`[voxelrush] removed ${count} VoxelRush game rows`);
+  // Stragglers: a few seeded VoxelRush rows have ids without the g_vr_ prefix
+  // (e.g. g_stealablob) but still carry world.voxelrush — catch those too.
+  // Wrapped on its own so a filter-syntax problem never blocks the main cleanup.
+  try {
+    const { data, error: err2 } = await supabase.from('games').select('id').not('world->>voxelrush', 'is', null);
+    if (err2) throw err2;
+    for (const r of data || []) {
+      const { error: err3 } = await supabase.from('games').delete().eq('id', r.id);
+      if (err3) throw err3;
+    }
+    if (data && data.length) console.log(`[voxelrush] removed ${data.length} stray VoxelRush game rows`);
+  } catch (e) { console.warn('[voxelrush] stray-row check skipped:', e.message); }
+  gl.at = 0;
+}
+setTimeout(() => cleanupVoxelrushGames().catch(e => console.warn('[voxelrush] cleanup failed:', e.message)), 5000);
 
 // presence
 const presence = new Map();
@@ -359,51 +379,6 @@ async function safetyCols() {
   safetyColsOk = !error; safetyColsAt = Date.now();
   if (!safetyColsOk) console.warn('[safety] users table is missing safety columns (email, birthday, adult_verified, contract_agreed) — run supabase_funtopia_safety_p1.sql in Supabase');
   return safetyColsOk;
-}
-// parent_email column (kid sign-up): probed SEPARATELY from safetyCols so
-// the new column being missing never stops the existing safety columns
-// from being stored. Same graceful pattern: write it only once it exists
-// (run supabase_funtopia_parent_email.sql in Supabase).
-let parentEmailColOk = null, parentEmailColAt = 0;
-async function parentEmailCol() {
-  if (parentEmailColOk !== null && Date.now() - parentEmailColAt < 60000) return parentEmailColOk;
-  const { error } = await supabase.from('users').select('parent_email').limit(1);
-  parentEmailColOk = !error; parentEmailColAt = Date.now();
-  if (!parentEmailColOk) console.warn('[safety] users table is missing parent_email — run supabase_funtopia_parent_email.txt in Supabase');
-  return parentEmailColOk;
-}
-
-// Face-check result columns (u150, on-device age check): probed separately
-// like parent_email — the check result is stored only once they exist
-// (run supabase_funtopia_facecheck.txt in Supabase). The result is ONLY
-// the word kid/adult + the timestamp. The estimated age number is never
-// stored (it only ever lived on the player's device). A photo is NEVER accepted here.
-let faceCheckColOk = null, faceCheckColAt = 0;
-async function faceCheckCols() {
-  if (faceCheckColOk !== null && Date.now() - faceCheckColAt < 60000) return faceCheckColOk;
-  const { error } = await supabase.from('users').select('face_verified,face_age_group,face_verified_at').limit(1);
-  faceCheckColOk = !error; faceCheckColAt = Date.now();
-  if (!faceCheckColOk) console.warn('[safety] users table is missing face-check columns — run supabase_funtopia_facecheck.txt in Supabase');
-  return faceCheckColOk;
-}
-
-// Validate an on-device face-check result. ONLY the word kid/adult +
-// the timestamp are allowed — the estimated age NUMBER is never sent,
-// never accepted, never stored (it only ever lived on the player's device,
-// driving the uncertain/retake decision). Any photo data, any age number,
-// or any other field is rejected outright. The client never sends a photo,
-// and the server never accepts one.
-function validFaceCheck(fc) {
-  if (!fc || typeof fc !== 'object' || Array.isArray(fc)) return null;
-  const allowed = ['ageGroup', 'verifiedAt'];
-  for (const k of Object.keys(fc)) if (!allowed.includes(k)) return null;
-  for (const v of Object.values(fc)) {
-    if (typeof v === 'string' && (v.length > 500 || /data:image|base64/i.test(v))) return null;
-    if (typeof v === 'object' && v !== null) return null;
-  }
-  if (fc.ageGroup !== 'kid' && fc.ageGroup !== 'adult') return null;
-  if (typeof fc.verifiedAt !== 'number' || fc.verifiedAt > Date.now() + 60000 || fc.verifiedAt < Date.now() - 15 * 60 * 1000) return null;
-  return { ageGroup: fc.ageGroup, verifiedAt: Math.floor(fc.verifiedAt) };
 }
 // Family lookup, cached 60s: the "trusted friend" link for adult/child chat.
 // A mom in the same family as her kid can talk to them; strangers cannot.
@@ -557,7 +532,7 @@ async function auth(req, res, next) {
 
 // ---------- Guest play (u163) ----------
 // Guests are real user rows flagged by salt === 'GUEST' (server-set, so it
-// can't be spoofed, and no SQL migration is needed). No birthday/face check,
+// can't be spoofed, and no SQL migration is needed). No age check,
 // so safety treats a guest as a kid (child chat filter, adults can't reach
 // them). Guests can play, move, emote, chat and dress up with free items;
 // every other write is refused by the auth() guard (GUEST_OK allowlist).
@@ -577,7 +552,6 @@ function hasGuestLook(av) {
 }
 const GUEST_OK = [
   /^POST \/api\/(logout|ping|report|notifications\/read|me\/contract)$/,
-  /^POST \/api\/version-poll$/,
   /^POST \/api\/games\/[^/]+\/(visit|2ui-win)$/,
   /^PUT \/api\/me\/avatar$/,
 ];
@@ -624,47 +598,22 @@ setInterval(async () => {
   } catch (e) { console.warn('guest cleanup skipped:', e.message); }
 }, 3600000).unref?.();
 
-// School site (u167): friendfun.onrender.com is the school-only site —
-// sign-up there needs no email (a lot of kids there don't have one).
-// funtopia.zaydshub.com keeps the existing email rules. The Safety
-// Contract and the Funtopia Check face gate stay required on both sites.
+// Sign-up is username + password + Terms of Use agreement. Email is
+// optional for everyone — a real one is stored if given, never required.
 const SCHOOL_HOST = 'friendfun.onrender.com';
-function isSchoolSite(req) {
-  return String(req.hostname || '').toLowerCase() === SCHOOL_HOST;
-}
 
 app.post('/api/signup', async (req, res) => {
-  const { username, password, email, parentEmail, contractAgreed, faceCheck } = req.body || {};
+  const { username, password, email, contractAgreed } = req.body || {};
   if (!/^[A-Za-z0-9_]{3,20}$/.test(username || '')) return res.status(400).json({ error: 'Username must be 3-20 letters, numbers or _' });
   if (/^guest\d/i.test(username)) return res.status(400).json({ error: 'Names starting with "guest" are saved for guest players — pick another' });
   if (!password || password.length < 4) return res.status(400).json({ error: 'Password must be at least 4 characters' });
-  // Safety (u151): the on-device face check (Funtopia Check) is the age
-  // gate at sign-up — no birthday is collected any more. The server
-  // validates the face result's shape and takes the group FROM it (never
-  // a client-sent age group); a missing or invalid result is rejected
-  // outright, so a direct API caller cannot create an account with no
-  // age proof at all. Email rule depends on the face group: adults need
-  // their own email; kids do NOT need one (some kids don't have an
-  // email) but MUST give a parent's email instead — that is the contact
-  // address for safety reports. A parent email is contact info, not
-  // verification: kids play immediately, no parent approval gate. The
-  // Terms of Use must be agreed to. School site (u167): on
-  // friendfun.onrender.com the email rule is skipped entirely — no email
-  // is needed to sign up there. funtopia.zaydshub.com keeps the rule.
-  const fc = validFaceCheck(faceCheck);
-  if (!fc) return res.status(400).json({ error: 'Do the face check first — FunTopia needs to know if you are a kid or an adult before you can sign up' });
-  const group = fc.ageGroup;
-  const parentEmailNorm = String(parentEmail || '').trim().toLowerCase();
+  // Sign-up is username + password + Terms of Use agreement. Email is
+  // optional — a real one is stored if given, never required. No age
+  // check of any kind. New accounts have no age proof, so ageGroupOf
+  // resolves to 'unknown' and every age-gated path treats them as a
+  // child (the safe default).
   const emailNorm = String(email || '').trim().toLowerCase();
-  // (u167) School site only: no email is required at sign-up — skip the
-  // email errors entirely there. Main site keeps the rule below.
-  if (!isSchoolSite(req)) {
-    if (group === 'adult') {
-      if (!validEmail(emailNorm)) return res.status(400).json({ error: 'Enter a real email address' });
-    } else {
-      if (!validEmail(parentEmailNorm)) return res.status(400).json({ error: 'Enter a parent\'s real email address' });
-    }
-  }
+  if (emailNorm && !validEmail(emailNorm)) return res.status(400).json({ error: 'Enter a real email address, or leave it blank' });
   if (contractAgreed !== true) return res.status(400).json({ error: 'You have to read and agree to the Terms of Use to play' });
   const { data: existing } = await supabase.from('users').select('name').eq('name', key(username)).maybeSingle();
   if (existing) return res.status(400).json({ error: 'That username is taken' });
@@ -677,38 +626,22 @@ app.post('/api/signup', async (req, res) => {
     clubForever: false, clubUntil: 0,
   };
   // Stored only once the safety columns exist (see safetyCols above).
-  // New accounts have NO birthday — the face result is the age proof.
-  // If the face-check columns are missing, the result is simply not
-  // stored (graceful degradation); the account is 'unknown' and treated
-  // as a child, the safe default, until the owner runs the face-check SQL.
   if (await safetyCols()) {
     Object.assign(userData, { adult_verified: false, contract_agreed: true });
-    // (u167) Only store an email that is actually a real one — on the
-    // school site the field may be blank, and '' must never be stored.
-    if (group === 'adult') { if (validEmail(emailNorm)) userData.email = emailNorm; }
-    else if (validEmail(emailNorm)) userData.email = emailNorm; // a kid's own email, only if they gave a real one
-    if (group !== 'adult' && validEmail(parentEmailNorm) && await parentEmailCol()) userData.parent_email = parentEmailNorm;
-    if (await faceCheckCols()) Object.assign(userData, { face_verified: true, face_age_group: fc.ageGroup, face_verified_at: fc.verifiedAt });
+    // Only store an email that is actually a real one — blank must never
+    // be stored.
+    if (validEmail(emailNorm)) userData.email = emailNorm;
   }
+
   const { data: user, error: uErr } = await supabase.from('users').insert(userData).select().single();
   if (uErr) return res.status(500).json({ error: uErr.message });
 
   // Parent-email auto-link (best effort — signup already succeeded).
-  // Kid signup: link to every adult whose email matches the parent email.
-  // Adult signup: link any kids who signed up earlier with this email as
-  // their parent email (the pending link). One parent links to MANY kids —
-  // linking only ever ADDS a member, never replaces or unlinks anyone.
-  // (u167) No email was given on the school site, so there is nothing to
-  // link by — skip the auto-link instead of matching on ''.
+  // Link any kids who signed up earlier with this email as their parent
+  // email (the pending link). One parent links to MANY kids — linking
+  // only ever ADDS a member, never replaces or unlinks anyone.
   try {
-    if (!validEmail(parentEmailNorm) && !validEmail(emailNorm)) { /* nothing to link by */ }
-    else if (group !== 'adult') {
-      const { data: adults } = await supabase.from('users').select('name,birthday,face_age_group').eq('email', parentEmailNorm);
-      for (const a of (adults || [])) {
-        if (ageGroupOf(a) !== 'adult') continue;
-        if (await linkParentChild(supabase, key, a.name, user.name)) { familyCache.delete(key(a.name)); familyCache.delete(key(user.name)); }
-      }
-    } else {
+    if (validEmail(emailNorm)) {
       const { data: kids } = await supabase.from('users').select('name,birthday,parent_email,face_age_group').eq('parent_email', emailNorm);
       for (const k of (kids || [])) {
         if (ageGroupOf(k) !== 'child') continue;
@@ -875,80 +808,6 @@ app.post('/api/me/contract', auth, async (req, res) => {
   const { error } = await supabase.from('users').update({ contract_agreed: true }).eq('name', req.user.name);
   if (error) return res.status(500).json({ error: 'Could not save your agreement' });
   res.json({ ok: true, contractAgreed: true });
-});
-
-// Version poll (u169): after logging in, every player is asked which
-// version should be the website version — OG (the first version) or the
-// version right now. OPINION ONLY: the vote never switches the site and
-// never touches any safety protection. One vote per account, locked in.
-// Votes are stored on the users row when the version_poll column exists
-// (run supabase_version_poll.sql in Supabase); until then they live in
-// this server's memory and are re-seeded from the DB at startup when the
-// column exists — the same graceful pattern as the parent_email and
-// face-check columns. Guests vote too (their guest row holds the vote).
-const VERSION_POLL_CHOICES = ['og', 'current'];
-const versionPollVotes = new Map(); // lowercased username -> 'og' | 'current'
-let versionPollSeedPromise = null;
-function ensureVersionPollSeeded() {
-  if (!versionPollSeedPromise) {
-    versionPollSeedPromise = (async () => {
-      try {
-        const { data, error } = await supabase.from('users').select('name,version_poll').not('version_poll', 'is', null);
-        if (error) return;
-        for (const r of data || []) if (VERSION_POLL_CHOICES.includes(r.version_poll)) versionPollVotes.set(key(r.name), r.version_poll);
-      } catch { /* column missing — votes stay in memory only */ }
-    })();
-  }
-  return versionPollSeedPromise;
-}
-ensureVersionPollSeeded();
-function versionPollTotals() {
-  let og = 0, current = 0;
-  for (const v of versionPollVotes.values()) { if (v === 'og') og++; else current++; }
-  return { og, current, total: og + current };
-}
-app.get('/api/version-poll', auth, async (req, res) => {
-  await ensureVersionPollSeeded();
-  res.json({ ...versionPollTotals(), myVote: versionPollVotes.get(key(req.user.name)) || null });
-});
-app.post('/api/version-poll', auth, async (req, res) => {
-  // Kid-only host (u169): adults can't play on friendfun.onrender.com,
-  // so they can't vote there either.
-  if (isSchoolSite(req) && isAdultUser(req.user)) return res.status(403).json({ error: 'FriendFun is for kids only' });
-  const choice = String(req.body?.choice || '').toLowerCase();
-  if (!VERSION_POLL_CHOICES.includes(choice)) return res.status(400).json({ error: 'Pick OG or the version right now' });
-  await ensureVersionPollSeeded();
-  const who = key(req.user.name);
-  if (versionPollVotes.has(who)) return res.status(400).json({ error: 'You already voted', ...versionPollTotals(), myVote: versionPollVotes.get(who) });
-  versionPollVotes.set(who, choice);
-  // Persist on the users row when the column exists; silently stays
-  // in-memory until the owner runs supabase_version_poll.sql.
-  try { await supabase.from('users').update({ version_poll: choice }).eq('name', req.user.name); } catch {}
-  res.json({ ok: true, ...versionPollTotals(), myVote: choice });
-});
-
-// Face check (u150; the age gate since u151): records ONLY the
-// on-device verification result — the word kid/adult + the timestamp.
-// The photo never leaves the player's device, so there is nothing to
-// store and nothing is accepted: any photo data in the body is rejected
-// outright. The face result IS the decider for accounts that have one
-// (ageGroupOf reads face_age_group first); a result that disagrees with
-// an old birthday on file is still recorded and logged, never silently
-// trusted over either source.
-app.post('/api/facecheck', auth, async (req, res) => {
-  if (forbidActing(req, res, 'facecheck')) return;
-  const fc = validFaceCheck(req.body || {});
-  if (!fc) return res.status(400).json({ error: 'That face-check result is not valid — no photo data is ever accepted' });
-  if (req.user.birthday) {
-    // Birthday-only group here on purpose: ageGroupOf(req.user) would
-    // read an existing face result first and hide any disagreement.
-    const bg = ageGroupOf({ birthday: req.user.birthday });
-    if (bg !== fc.ageGroup) console.warn('[facecheck] result disagrees with birthday for', req.user.name, '- face says', fc.ageGroup, ', birthday says', bg);
-  }
-  if (!(await faceCheckCols())) return res.json({ ok: true, stored: false, note: 'Face-check columns are not set up yet — the owner needs to run the face-check SQL in Supabase' });
-  const { error } = await supabase.from('users').update({ face_verified: true, face_age_group: fc.ageGroup, face_verified_at: fc.verifiedAt }).eq('name', req.user.name);
-  if (error) return res.status(500).json({ error: 'Could not save the face-check result' });
-  res.json({ ok: true, stored: true, ageGroup: fc.ageGroup });
 });
 
 // Safety (Phase 1): adults (18+ by birthday) confirm "I am 18 or older" to
