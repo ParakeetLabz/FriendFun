@@ -90,10 +90,6 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 let token = localStorage.getItem('ff_token');
 let me = null;
 let cleanup = null;
-// Kid-only host (u169): friendfun.onrender.com is the kid version of
-// FunTopia — only kids can play there. (loginPage also has its own
-// SCHOOL_SITE const for the sign-up form; this one is for route().)
-const IS_SCHOOL_SITE = location.hostname.toLowerCase() === 'friendfun.onrender.com';
 
 async function api(method, url, body) {
   const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: body ? JSON.stringify(body) : undefined });
@@ -174,7 +170,7 @@ function renderGuestBadge(seg) {
   if (el) return;
   el = document.createElement('div');
   el.id = 'guest-badge';
-  el.style.cssText = 'position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:10000;display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px;border-radius:999px;background:rgba(20,16,40,.88);color:#fff;font-size:13px;font-weight:600;box-shadow:0 2px 10px rgba(0,0,0,.35);max-width:calc(100vw - 24px);';
+  el.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:10000;display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px;border-radius:999px;background:rgba(20,16,40,.88);color:#fff;font-size:13px;font-weight:600;box-shadow:0 2px 10px rgba(0,0,0,.35);max-width:calc(100vw - 32px);';
   el.innerHTML = `<span>Playing as ${esc(me.name)}</span><button class="btn-primary btn-small" style="padding:4px 12px;border-radius:999px">Sign up to save</button>`;
   el.querySelector('button').onclick = () => { el.remove(); logout(); };
   document.body.appendChild(el);
@@ -766,10 +762,8 @@ const TERMS_OF_USE_HTML = `
 <li><b>Have real people checking for predators.</b> FunTopia has a safety team — real people whose job is to look for predatory behavior, read reports, and act fast.</li>
 <li><b>Act on reports.</b> When a report comes in, the safety team will look at it and take action when the rules were broken.</li>
 </ul>
-<h3>5. Accounts: verification and email</h3>
-<p>Making a FunTopia account is not quick on purpose. A harder sign-up helps keep bad actors out. Every account needs <b>verification</b> — you have to prove you are a real person before you can play. Part of verification is a face check at sign-up (see 5a below). Every account needs a <b>real email address</b> — we need it so we can contact the account holder. Keep your password secret. Never share it, not even with a friend.</p>
-<h3>5a. Face check at sign-up</h3>
-<p>When you sign up, FunTopia asks you to do a quick face check. Your camera turns on for a split second. The check happens <b>on your own device</b> — your photo is never sent to FunTopia or anyone else, it is never saved, and it is deleted right away. <b>Nobody sees your photo, not even you.</b> Only the result is kept: whether you are a kid or an adult, and when the check happened. This stops people from pretending to be a kid when they are an adult, or pretending to be an adult when they are a kid.</p>
+<h3>5. Accounts: username, password and email</h3>
+<p>Making a FunTopia account is simple: pick a username and a password, and agree to these Terms of Use. An email address is optional — if you give a real one, we can use it to contact the account holder. Keep your password secret. Never share it, not even with a friend.</p>
 <h3>6. Parent accounts</h3>
 <p>A parent can have a <b>parent account</b> linked to their child's account. A parent account can <b>view what the child's account is doing</b> on FunTopia — the games they play, who they talk to, and the reports linked to their account. Parents can use what they see to talk with their child and to report anything that worries them.</p>
 <h3>7. How to report someone</h3>
@@ -830,106 +824,6 @@ function showContractGate() {
   };
 }
 
-// Version poll (u169): after logging in, every player is asked which
-// version should be the website version — OG (the first version) or the
-// version right now. Forced before playing: full-screen, no X, no close,
-// no backdrop-click close. The only way through is voting. OPINION ONLY:
-// the vote never changes the site and never touches safety protections.
-// One vote per account, locked in — after voting the results show live
-// totals. On the school host only kids see it; adults there are blocked
-// by showKidOnlyBlock() below instead.
-const OG_PLAY_URL = 'https://friendfun-first-version.onrender.com';
-let versionPollState = null; // { og, current, total, myVote } once loaded
-let versionPollOpen = false;
-async function checkVersionPoll() {
-  if (versionPollState) return versionPollState;
-  try { versionPollState = await api('GET', '/api/version-poll'); }
-  catch { versionPollState = { og: 0, current: 0, total: 0, myVote: null }; }
-  return versionPollState;
-}
-function versionPollResultsHtml(totals) {
-  const total = totals.total || 0;
-  const pct = n => total ? Math.round((n / total) * 100) : 0;
-  return `<div class="version-poll-results">
-    <p><b>OG (the first version):</b> ${totals.og} vote${totals.og === 1 ? '' : 's'} — ${pct(totals.og)}%</p>
-    <p><b>The version right now:</b> ${totals.current} vote${totals.current === 1 ? '' : 's'} — ${pct(totals.current)}%</p>
-    <p class="muted small">${total} vote${total === 1 ? '' : 's'} so far. This is just a vote to share what you think — it doesn't change the site by itself.</p>
-  </div>`;
-}
-function showVersionPoll() {
-  if (versionPollOpen || document.querySelector('.version-poll-bg')) return;
-  versionPollOpen = true;
-  const bg = document.createElement('div');
-  bg.className = 'modal-bg version-poll-bg';
-  bg.innerHTML = `
-  <div class="modal modal-wide" role="dialog" aria-modal="true" aria-label="Which version should be the website version?">
-    <h2>Which version should be the website version?</h2>
-    <p class="muted">Try them both first if you like, then pick one. This is just a vote to share what you think — it doesn't change the site by itself.</p>
-    <p><a href="${OG_PLAY_URL}" target="_blank" rel="noopener">Play OG (the first version)</a><br><span class="muted small">Opens in a new tab. The OG site is still being set up, so it may not load yet.</span></p>
-    <p><a href="/" target="_blank" rel="noopener">Play the version right now</a><br><span class="muted small">Opens this site in a new tab.</span></p>
-    <div class="modal-actions" style="flex-direction:column;gap:8px;align-items:stretch">
-      <button class="btn-primary big" data-choice="og">OG (the first version)</button>
-      <button class="btn-primary big" data-choice="current">The version right now</button>
-    </div>
-    <div class="version-poll-err auth-err"></div>
-  </div>`;
-  document.body.appendChild(bg);
-  const errEl = bg.querySelector('.version-poll-err');
-  bg.querySelectorAll('[data-choice]').forEach(btn => {
-    btn.onclick = async () => {
-      const choice = btn.dataset.choice;
-      bg.querySelectorAll('[data-choice]').forEach(b => { b.disabled = true; });
-      errEl.textContent = '';
-      try {
-        const r = await api('POST', '/api/version-poll', { choice });
-        versionPollState = { og: r.og, current: r.current, total: r.total, myVote: r.myVote || choice };
-        showVersionPollResults(bg, versionPollState);
-      } catch (e) {
-        // Already voted (e.g. voted in another tab): show the results.
-        if (/already voted/i.test(e.message || '')) {
-          try { versionPollState = await api('GET', '/api/version-poll'); } catch {}
-          if (versionPollState?.myVote) { showVersionPollResults(bg, versionPollState); return; }
-        }
-        errEl.textContent = e.message || 'Could not save your vote — please try again.';
-        bg.querySelectorAll('[data-choice]').forEach(b => { b.disabled = false; });
-      }
-    };
-  });
-}
-function showVersionPollResults(bg, totals) {
-  const modal = bg.querySelector('.modal');
-  modal.innerHTML = `
-    <h2>Thanks for voting!</h2>
-    <p class="muted">Here's how everyone voted so far:</p>
-    ${versionPollResultsHtml(totals)}
-    <div class="modal-actions"><button class="btn-primary big version-poll-done">Start playing</button></div>`;
-  modal.querySelector('.version-poll-done').onclick = () => {
-    versionPollOpen = false;
-    bg.remove();
-    route();
-  };
-}
-
-// Kid-only host (u169): friendfun.onrender.com is the kid version of
-// FunTopia — only kids can play there. Adults (by the Funtopia Check face
-// result) are blocked before the lobby, with a plain message and a way to
-// log out. Guests count as kids, and the main site is unchanged.
-let kidOnlyBlockOpen = false;
-function showKidOnlyBlock() {
-  if (kidOnlyBlockOpen || document.querySelector('.kid-only-bg')) return;
-  kidOnlyBlockOpen = true;
-  const bg = document.createElement('div');
-  bg.className = 'modal-bg kid-only-bg';
-  bg.innerHTML = `
-  <div class="modal" role="dialog" aria-modal="true" aria-label="FriendFun is for kids only">
-    <h2>FriendFun is for kids only</h2>
-    <p class="muted">This version of FunTopia is just for kids, so grown-ups can't play here. You can play the full FunTopia on <a href="https://funtopia.zaydshub.com" target="_blank" rel="noopener">funtopia.zaydshub.com</a>.</p>
-    <div class="modal-actions"><button class="btn-primary big kid-only-logout">Log out</button></div>
-  </div>`;
-  document.body.appendChild(bg);
-  bg.querySelector('.kid-only-logout').onclick = () => { kidOnlyBlockOpen = false; bg.remove(); logout(); };
-}
-
 // ---------- pages ----------
 function loginPage() {
   document.getElementById('guest-badge')?.remove();
@@ -950,27 +844,43 @@ function loginPage() {
         <label>Username<input name="username" autocomplete="username" placeholder="Don't use your real name" required></label>
         <label>Password<input name="password" type="password" autocomplete="current-password" placeholder="At least 4 characters" required></label>
         <div class="auth-signup-fields">
-          <label><span class="auth-email-label">Your email</span><input name="email" type="email" autocomplete="email" placeholder="Email"></label>
-          <p class="muted small auth-email-hint" style="display:none">Some kids don't have an email — use a parent's email instead.</p>
+          <label>Your email (optional)<input name="email" type="email" autocomplete="email" placeholder="Email (optional — leave blank if you don't have one)"></label>
           <details class="contract-details"><summary>Read the FunTopia Terms of Use</summary><div class="contract-body">${TERMS_OF_USE_HTML}</div></details>
           <p class="muted small">New here? Read the <a href="#/safety-qa">Safety Q&amp;A</a> to see how FunTopia keeps you safe.</p>
           <label class="auth-contract"><input type="checkbox" name="contract"> I have read the Terms of Use and I agree to follow them.</label>
-          <div class="facecheck-box" style="margin:10px 0;padding:10px;border:1px solid #c9c9e8;border-radius:8px">
-            <p class="muted small" style="margin:0 0 8px">Face check: your camera turns on for a split second to check if you are a kid or an adult. The photo never leaves your device and nobody sees it — not even you. Only the result (kid or adult) is kept.</p>
-            <button type="button" class="btn-secondary facecheck-start">Start face check</button>
-            <span class="facecheck-status muted small"></span>
-          </div>
         </div>
         <div class="auth-err"></div>
         <button class="btn-primary big" type="submit">Sign Up</button>
         <p class="auth-fine">Start with ${ECON.START_TIX} FunTix free!</p>
       </form>
     </div>
-  </div>`;
+  </div>
+  <div class="landing-showcase"><div class="sec-h"><h2>Jump straight in</h2><a href="#/discover">See all games &rarr;</a></div><div class="game-grid" id="landing-showcase-grid"></div></div>`;
+  // 2.0: games on the first screen — FunTopia's own top games, no login needed.
+  // Art comes from the public /api/thumb/:id endpoint (no auth needed), with
+  // the grey placeholder as fallback when a game has no stored thumbnail.
+  // Tiles start the guest flow, then open the game (signed-in users navigate normally).
+  // SHOWCASE_PICKS: [game id, display name] — real FunTopia games from the live Charts list.
+  const SHOWCASE_PICKS = [
+    ['g1', 'Mega Fun Obby'],
+    ['g2', 'Hangout Town'],
+    ['g3', 'Sky Tower Climb'],
+    ['g4', 'Coin Rush Islands'],
+    ['g5', 'Classic Baseplate'],
+    ['g_arena1', 'Block Arena'],
+  ];
+  const grid = document.getElementById('landing-showcase-grid');
+  if (grid) {
+    grid.innerHTML = SHOWCASE_PICKS.map(([id, name]) => `<a class="landing-showcase-card" href="#/games/${id}" data-game="${id}"><div class="gc-thumb"><img src="/api/thumb/${id}" alt="" onerror="this.onerror=null;this.src='${PLACEHOLDER}'"></div><div class="gc-name">${esc(name)}</div><div class="gc-stats"><span>${icons.gamepad} FunTopia</span></div></a>`).join('');
+    grid.querySelectorAll('[data-game]').forEach(a => a.addEventListener('click', async e => {
+      if (token) return; // signed in: plain navigation
+      e.preventDefault();
+      try { await startGuest(); location.hash = '#/games/' + a.dataset.game; route(); }
+      catch (err) { app.querySelector('.auth-err').textContent = err.message; }
+    }));
+  }
   let mode = 'signup';
   const form = app.querySelector('.auth-form');
-  // School site (u167): friendfun.onrender.com needs no email at sign-up.
-  const SCHOOL_SITE = location.hostname.toLowerCase() === 'friendfun.onrender.com';
   const guestBtn = app.querySelector('.auth-guest');
   if (guestBtn) guestBtn.onclick = async () => {
     guestBtn.disabled = true;
@@ -980,99 +890,24 @@ function loginPage() {
   app.querySelectorAll('.auth-tabs button').forEach(b => b.onclick = () => {
     mode = b.dataset.m; app.querySelectorAll('.auth-tabs button').forEach(x => x.classList.toggle('active', x === b));
     form.querySelector('button[type=submit]').textContent = mode === 'signup' ? 'Sign Up' : 'Log In';
-    // Safety: face check + contract agreement are signup-only. The email
-    // field is your own email for adults, a parent's email for kids.
+    // Safety: contract agreement is signup-only.
     form.querySelector('.auth-signup-fields').style.display = mode === 'signup' ? '' : 'none';
   });
-  // Kid sign-up: the face check decides kid vs adult, and the email
-  // field adapts — kids give a parent's email (their own is not
-  // required), adults give their own. Before the check runs, the field
-  // reads as an adult's email.
-  const emailLabel = form.querySelector('.auth-email-label');
-  const emailHint = form.querySelector('.auth-email-hint');
-  let faceResult = null;
-  const syncEmailField = () => {
-    const isKid = faceResult?.ageGroup === 'kid';
-    // School site (u167): no email needed — the field is optional there.
-    if (SCHOOL_SITE) {
-      if (emailLabel) emailLabel.textContent = 'Email (optional)';
-      form.email.placeholder = "Email (optional — leave blank if you don't have one)";
-      if (emailHint) { emailHint.textContent = 'No email needed on the school site — leave it blank if you don\'t have one.'; emailHint.style.display = ''; }
-      return;
-    }
-    if (emailLabel) emailLabel.textContent = isKid ? "A parent's email" : 'Your email';
-    form.email.placeholder = isKid ? "A parent's email address" : 'Email';
-    if (emailHint) emailHint.style.display = isKid ? '' : 'none';
-  };
-  syncEmailField();
-  // Face check (u150): on-device age check at sign-up. The camera turns
-  // on only when the player starts the check, no preview is ever shown,
-  // the photo never leaves the device, and only the result is sent with
-  // the signup. Uncertain results are retaken inside the check itself;
-  // if still uncertain after the retakes it comes back as a kid.
-  let faceCheckMod = null;
-  async function loadFaceCheck() {
-    if (!faceCheckMod) faceCheckMod = import('./facecheck.js?v=db372cb2');
-    return faceCheckMod;
-  }
-  async function doFaceCheck() {
-    const btn = form.querySelector('.facecheck-start');
-    const st = form.querySelector('.facecheck-status');
-    if (btn) btn.disabled = true;
-    try {
-      const { runFaceCheck } = await loadFaceCheck();
-      faceResult = await runFaceCheck({ onStatus: t => { if (st) st.textContent = t; } });
-      if (st) {
-        st.textContent = faceResult.retakesExhausted
-          ? 'We could not get a clear read, so this account will be treated as a kid.'
-          : faceResult.ageGroup === 'adult' ? 'Face check done — verified as an adult.'
-          : 'Face check done — verified as a kid.';
-      }
-      syncEmailField(); // the email label follows the face-check result
-      return faceResult;
-    } catch (e) {
-      faceResult = null;
-      if (st) st.textContent = '';
-      throw e;
-    } finally {
-      if (btn) btn.disabled = false;
-    }
-  }
-  const faceStartBtn = form.querySelector('.facecheck-start');
-  if (faceStartBtn) faceStartBtn.onclick = async () => {
-    const errEl = form.querySelector('.auth-err');
-    errEl.textContent = '';
-    try { await doFaceCheck(); } catch (e) { errEl.textContent = e.message || 'Face check needs the camera to verify you. Try again.'; }
-  };
   form.onsubmit = async e => {
     e.preventDefault();
     try {
       const body = { username: form.username.value.trim(), password: form.password.value };
       if (mode === 'signup') {
-        // Safety: the face check decides kid vs adult, then the right
-        // email for the age group + contract are validated before the
-        // server ever sees the request (the server validates again too).
+        // Sign-up is username + password + Terms of Use agreement. Email
+        // is optional for everyone — a typed email still has to be a real
+        // one, so a mistyped address doesn't silently vanish. The server
+        // validates again too.
         const errEl = form.querySelector('.auth-err');
         const email = form.email.value.trim();
-        // Face check runs before the account is created. No camera, or a
-        // refused camera, means no signup — the check is never silently
-        // skipped.
-        if (!faceResult) {
-          try { await doFaceCheck(); } catch (err) { errEl.textContent = err.message || 'Face check needs the camera to verify you. Try again.'; return; }
-        }
-        const isKid = faceResult.ageGroup === 'kid';
-        // School site (u167): email is optional — blank is fine. A typed
-        // email still has to be a real one, so a mistyped parent email
-        // doesn't silently vanish.
-        if (!SCHOOL_SITE && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { errEl.textContent = isKid ? "Enter a parent's real email address" : 'Enter a real email address'; return; }
-        if (SCHOOL_SITE && email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { errEl.textContent = "That doesn't look like a real email — fix it or leave it blank"; return; }
+        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { errEl.textContent = "That doesn't look like a real email — fix it or leave it blank"; return; }
         if (!form.contract.checked) { errEl.textContent = 'You have to read and agree to the Terms of Use to play'; return; }
-        // Only the word kid/adult + timestamp leaves the device. The
-        // estimated age number stays on-device (it only drove the retake
-        // decision) and is never sent, stored, or shown. No birthday is
-        // sent — the face check is the age gate now.
-        Object.assign(body, { contractAgreed: true, faceCheck: { ageGroup: faceResult.ageGroup, verifiedAt: faceResult.verifiedAt } });
-        if (email) { if (isKid) body.parentEmail = email; else body.email = email; }
+        Object.assign(body, { contractAgreed: true });
+        if (email) body.email = email;
       }
       const r = await api('POST', mode === 'signup' ? '/api/signup' : '/api/login', body);
       token = r.token; localStorage.setItem('ff_token', token);
@@ -1101,14 +936,21 @@ async function discoverPage(q) {
     const el = app.querySelector('.disc-results');
     if (el) el.innerHTML = `<div class="game-grid">${list.map(gameCard).join('') || '<p class="muted">No games in this category.</p>'}</div>`;
   };
-  mount('discover', `<h1>Charts</h1>
-    <form class="user-search" onsubmit="event.preventDefault(); location.hash='#/discover?q='+encodeURIComponent(this.q.value)"><input name="q" placeholder="Search games"><button class="btn-primary">Search</button></form>
+  const feat = top[0];
+  const featThumb = feat ? (feat.thumbnail || null) : null;
+  mount('discover', `<div class="disc-hero">
+    <div class="disc-hero-copy"><p class="disc-eyebrow">Charts &middot; ${fmt(games.length)} games</p>
+      <h1>Find your next favourite game</h1>
+      <p class="muted">Search the charts, filter by genre, or jump straight into today's top game.</p>
+      <form class="user-search" onsubmit="event.preventDefault(); location.hash='#/discover?q='+encodeURIComponent(this.q.value)"><input name="q" placeholder="Search games"><button class="btn-primary">Search</button></form></div>
+    ${feat ? `<a class="disc-hero-feat" href="#/games/${feat.id}"><div class="disc-hero-feat-art"><img ${featThumb ? `src="${featThumb}"` : `src="${PLACEHOLDER}" data-thumb="${feat.id}"`} alt=""></div><div class="disc-hero-feat-body"><span class="disc-hero-feat-tag">TOP RATED</span><b>${esc(feat.name)}</b><p class="muted">${icons.thumb} ${rating(feat)} &middot; ${fmt(feat.playing)} playing</p><span class="btn-primary">Play now</span></div></a>` : ''}
+  </div>
     <div class="disc-controls"><select class="disc-sort"><option value="playing">Most playing</option><option value="newest">Newest</option><option value="rated">Top rated</option><option value="az">A–Z</option></select>
     <span class="disc-genres">${['all', 'obby', 'hangout', 'shooter', 'tycoon', 'other'].map(x => `<button data-genre="${x}" class="${x === 'all' ? 'active' : ''}">${{ all: 'All', obby: 'Obby', hangout: 'Hangout', shooter: 'Shooter', tycoon: 'Tycoon', other: 'Other' }[x]}</button>`).join('')}</span>
     <button class="btn-secondary disc-random"><span class="ic">${icons.dice}</span> Surprise me</button></div>
     <div class="disc-results"></div>
-    <section><div class="sec-h"><h2>Top Rated</h2></div><div class="game-row">${top.map(gameCard).join('')}</div></section>
-    <section><div class="sec-h"><h2>Recently Updated</h2></div><div class="game-row">${fresh.map(gameCard).join('')}</div></section>`, () => {
+    <section><div class="sec-h"><h2>Top Rated</h2></div><div class="game-row">${top.slice(0, 12).map(gameCard).join('')}</div></section>
+    <section><div class="sec-h"><h2>Recently Updated</h2></div><div class="game-row">${fresh.slice(0, 12).map(gameCard).join('')}</div></section>`, () => {
     renderResults();
     app.querySelector('.disc-sort').onchange = e => { sort = e.target.value; renderResults(); };
     app.querySelectorAll('[data-genre]').forEach(b => b.onclick = () => { genre = b.dataset.genre; app.querySelectorAll('[data-genre]').forEach(x => x.classList.toggle('active', x === b)); renderResults(); });
@@ -1135,7 +977,7 @@ async function gamePage(id) {
         <div class="gp-info">
           <h1>${g.icon ? esc(g.icon) + ' ' : ''}${esc(g.name)}</h1>
           <div class="gp-by">By <a href="#/users/${encodeURIComponent(g.creator)}">@${esc(g.creator)}</a>${vtag(g.creator)}${g.unpublished ? ' <span class="tag">Private</span>' : ''}</div>
-          <button class="play-btn" title="Play"><svg viewBox="0 0 24 24" width="40" height="40"><path fill="#fff" d="M7 4l13 8-13 8z"/></svg></button>
+          <button class="play-btn" title="Play"><svg viewBox="0 0 24 24" width="34" height="34"><path fill="#fff" d="M7 4l13 8-13 8z"/></svg><span>Play</span></button>
           <div class="gp-actions">
             <button class="gp-fav ${g.favorited ? 'on' : ''}">&#9733; <span>${fmt(g.favorites)}</span></button>
             <div class="gp-vote"><button class="vote-up ${g.vote === 1 ? 'on' : ''}">${icons.thumb} <span>${fmt(g.likes)}</span></button><div class="vote-bar"><i style="width:${total ? g.likes / total * 100 : 0}%"></i></div><button class="vote-down ${g.vote === -1 ? 'on' : ''}"><span style="display:inline-block;transform:rotate(180deg)">${icons.thumb}</span> <span>${fmt(g.dislikes)}</span></button></div>
@@ -1190,15 +1032,6 @@ async function playPage(id, server, autoVoice) {
   me = await api('GET', '/api/me');
   const wasOverlay = overlayMode;
   if (wasOverlay) app.classList.add('fullscreen'); else app.className = 'fullscreen';
-  // VoxelRush game (u177): the real game from voxelrush.pages.dev, full-screen in a frame.
-  if (g.world?.voxelrush && /^[a-z0-9_-]+$/.test(g.world.voxelrush)) {
-    api('POST', `/api/games/${id}/visit`).catch(() => {});
-    app.innerHTML = `<div class="play-container" style="position:fixed;inset:0;background:#0b1020;z-index:50"><iframe src="https://voxelrush.pages.dev/games/${g.world.voxelrush}" style="width:100%;height:100%;border:0;display:block" allow="fullscreen; autoplay; gamepad; clipboard-write"></iframe><button class="btn dbx-exit" style="position:absolute;top:10px;left:10px;z-index:2;padding:6px 12px;border-radius:10px">← FunTopia</button></div>`;
-    const exit = () => { cleanup = null; if (wasOverlay && window.__closeLobbyOverlay) window.__closeLobbyOverlay(); else history.length > 1 ? history.back() : (location.hash = '#/home'); };
-    app.querySelector('.dbx-exit').onclick = exit;
-    cleanup = () => {};
-    return;
-  }
   // 2UI game: GUI-only, no 3D world — play it in the interface itself.
   if (g.world?.twoUi) {
     api('POST', `/api/games/${id}/visit`).catch(() => {});
@@ -2202,13 +2035,6 @@ async function route() {
     // Safety (Phase 1): existing players must agree to the Terms of Use
     // before the lobby (or any page) mounts. Agreeing re-runs route().
     if (!me.contractAgreed) { showContractGate(); return; }
-    // Kid-only host (u169): FriendFun is the kid version — adults can't
-    // play here at all (face-check age group 'adult'). Guests count as
-    // kids and pass through to the poll; the main site is unchanged.
-    if (IS_SCHOOL_SITE && me.ageGroup === 'adult') { showKidOnlyBlock(); return; }
-    // Version poll (u169): forced before playing, opinion only. Players
-    // who already voted go straight in.
-    if (!(await checkVersionPoll()).myVote) { showVersionPoll(); return; }
     applyTheme();
     showIntro();
     if (my !== routing) return;
@@ -2378,22 +2204,3 @@ if (location.pathname.startsWith('/iknow')) {
 }
 
 route();
-
-// ---------- u177: "FunTopia is moving to VoxelRush" notice ----------
-(() => {
-  const KEY = 'ft_vr_notice_closed';
-  const bar = document.createElement('div');
-  bar.className = 'vr-notice';
-  bar.setAttribute('role', 'status');
-  bar.style.cssText = 'position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9999;max-width:calc(100% - 24px);box-sizing:border-box;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;padding:10px 14px;border-radius:14px;background:#0b1020;color:#fff;border:2px solid #ff7a1a;box-shadow:0 6px 24px rgba(0,0,0,.45);font:600 14px/1.3 system-ui,sans-serif;text-align:center';
-  bar.innerHTML = '<span>\u{1F680} <b>FunTopia is moving to VoxelRush!</b> 100+ new 3D games are waiting.</span><a href="https://voxelrush.pages.dev" target="_blank" rel="noopener" style="background:#ff7a1a;color:#0b1020;padding:6px 12px;border-radius:10px;text-decoration:none;font-weight:800">Go to VoxelRush</a><button aria-label="Close" style="background:none;border:0;color:#fff;font-size:18px;cursor:pointer;padding:0 4px">\u2715</button>';
-  bar.querySelector('button').onclick = () => { try { sessionStorage.setItem(KEY, '1'); } catch {} bar.remove(); };
-  const show = () => {
-    let closed = false; try { closed = sessionStorage.getItem(KEY) === '1'; } catch {}
-    const h = location.hash || '#/home';
-    const onHome = /^#\/(home|games)?$/.test(h) || h === '#FunTopia' || h === '#';
-    if (!closed && onHome && !/embed/i.test(location.pathname)) { if (!bar.isConnected) document.body.appendChild(bar); } else bar.remove();
-  };
-  window.addEventListener('hashchange', show);
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show); else show();
-})();
